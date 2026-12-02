@@ -927,6 +927,44 @@
   }
   .gym-equip-item .ge-icon{font-size:22px;display:block;margin-bottom:4px;}
   .gym-equip-item.active{background:var(--c-fit);border-color:transparent;font-weight:700;}
+  /* ---- 重訓強化：搜尋／器械格／上次紀錄／分析／休息計時 ---- */
+  .gym-hint{font-size:12px;color:var(--ink-soft);}
+  .gym-search{width:100%;box-sizing:border-box;background:var(--input-bg);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px;color:var(--ink);font-family:inherit;}
+  .gym-chip.small{padding:6px 11px;font-size:12px;}
+  .gym-equip-grid{max-height:300px;overflow-y:auto;padding:2px;-webkit-overflow-scrolling:touch;}
+  .gym-equip-item{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:58px;padding:10px 6px 8px;}
+  .gym-equip-item .ge-name{font-size:12px;line-height:1.3;}
+  .gym-equip-item .ge-tag{font-size:9.5px;color:var(--ink-soft);margin-top:3px;opacity:.85;}
+  .gym-equip-item .ge-star{position:absolute;top:1px;right:3px;background:none;border:none;font-size:15px;color:var(--ink-soft);cursor:pointer;padding:3px 4px;line-height:1;}
+  .gym-equip-item .ge-star.on{color:#F2B33D;}
+  .gym-grid-empty{grid-column:1/-1;text-align:center;color:var(--ink-soft);font-size:12.5px;padding:16px 8px;}
+  .gym-last-box{background:var(--input-bg);border-radius:12px;padding:9px 12px;margin:0 0 12px;font-size:12.5px;line-height:1.7;color:var(--ink);}
+  .gym-last-box a{color:var(--accent-dark);font-weight:700;margin-left:6px;}
+  .gym-stepper{display:flex;gap:8px;margin:0 0 8px;}
+  .gym-stepper button{flex:1;background:var(--input-bg);border:1.5px solid var(--line);border-radius:10px;padding:7px 0;font-size:13px;color:var(--ink);cursor:pointer;font-family:inherit;}
+  .gym-sum{display:flex;gap:8px;margin:14px 0 4px;}
+  .gym-sum>div{flex:1;background:var(--input-bg);border-radius:12px;padding:8px 4px;text-align:center;}
+  .gym-sum b{display:block;font-size:17px;color:var(--ink);}
+  .gym-sum span{font-size:11px;color:var(--ink-soft);}
+  .gym-group{margin-top:10px;}
+  .gym-group-title{font-weight:700;font-size:13.5px;margin:8px 0 5px;color:var(--ink);}
+  .gl-idx{display:inline-block;width:20px;height:20px;line-height:20px;text-align:center;border-radius:50%;background:var(--c-fit);color:var(--ink);font-size:11px;font-weight:700;margin-right:8px;}
+  .gl-e1rm{font-style:normal;color:var(--ink-soft);font-size:11px;}
+  .ana-row{display:flex;align-items:center;gap:8px;margin:7px 0;font-size:12.5px;}
+  .ana-l{width:62px;flex:none;color:var(--ink);}
+  .ana-bar{flex:1;height:10px;background:var(--input-bg);border-radius:6px;overflow:hidden;}
+  .ana-bar i{display:block;height:100%;background:var(--c-fit);border-radius:6px;}
+  .ana-v{width:44px;text-align:right;color:var(--ink-soft);flex:none;}
+  .pr-row{display:flex;justify-content:space-between;font-size:13px;padding:7px 2px;border-bottom:1px dashed var(--line);}
+  .pr-row i{font-style:normal;color:var(--ink-soft);font-size:11px;margin-left:8px;}
+  .tpl-item{display:flex;justify-content:space-between;align-items:center;background:var(--input-bg);border-radius:12px;padding:10px 12px;margin-bottom:8px;border:1.5px solid transparent;}
+  .tpl-item.active{border-color:var(--c-fit);}
+  .tpl-item b{display:block;font-size:14px;}
+  .tpl-item span{font-size:11.5px;color:var(--ink-soft);}
+  .tpl-item .gen-btn{padding:6px 14px;font-size:12.5px;}
+  .rest-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));z-index:60;align-items:center;gap:10px;background:var(--ink);color:var(--bg);padding:9px 14px;border-radius:24px;box-shadow:0 6px 18px rgba(0,0,0,.25);font-size:13px;}
+  .rest-bar b{font-size:18px;min-width:44px;text-align:center;font-variant-numeric:tabular-nums;}
+  .rest-bar button{background:rgba(255,255,255,.18);border:none;color:inherit;border-radius:12px;padding:5px 10px;font-size:12px;cursor:pointer;}
   .weight-list{margin-top:12px;display:flex;flex-direction:column;gap:6px;}
   .weight-list-item{
     display:flex;justify-content:space-between;font-size:13px;color:var(--ink-soft);
@@ -2001,12 +2039,16 @@
       <div id="fitSubGym" style="display:none;">
         <div class="card">
           <div class="field-label" style="margin-top:0;">🏋️ 重量訓練紀錄</div>
-          <div style="font-size:12px;color:var(--ink-soft);margin-bottom:10px;">先選練哪個部位，挑一個常用器械，或直接手動輸入</div>
+          <div class="gym-hint" style="margin-bottom:10px;">搜尋或挑選器械，會自動帶入上次的重量與次數</div>
 
-          <div class="field-label" style="margin-top:0;">練哪個部位？</div>
-          <div class="choice-row" id="gymPartRow"></div>
+          <div id="gymTemplateBar" style="display:none;"></div>
+
+          <input type="search" id="gymEquipSearch" class="gym-search" placeholder="🔍 搜尋器械／動作（中英文都可）" oninput="onGymSearch()" autocomplete="off">
+          <div class="choice-row" id="gymPartRow" style="margin:10px 0 6px;"></div>
+          <div class="choice-row" id="gymTypeRow" style="margin:0 0 8px;"></div>
           <div class="gym-equip-grid" id="gymEquipGrid"></div>
           <div id="gymEquipTip" class="plan-tip" style="display:none;"></div>
+          <div id="gymLastBox" class="gym-last-box" style="display:none;"></div>
 
           <div class="gym-form">
             <div class="field-label" style="margin-top:0;">📅 記錄日期</div>
@@ -2016,18 +2058,29 @@
               <div class="opt-chip" data-days-ago="2">前天</div>
               <input type="date" aria-label="重訓記錄日期" onclick="openNativeDatePicker(this)">
             </div>
-            <input type="text" id="gymExerciseInput" list="gymExerciseList" placeholder="器械/動作，例如：腿推機">
+            <input type="text" id="gymExerciseInput" list="gymExerciseList" placeholder="器械/動作，例如：腿推機（可自訂）" onchange="onGymExerciseChange()">
             <datalist id="gymExerciseList"></datalist>
             <div class="gym-form-row">
-              <input type="number" step="0.5" id="gymWeightInput" inputmode="decimal" placeholder="重量(kg)">
+              <input type="number" step="0.5" id="gymWeightInput" inputmode="decimal" placeholder="重量(kg)" oninput="updateE1rmHint()">
               <input type="number" id="gymSetsInput" inputmode="numeric" placeholder="組數">
-              <input type="number" id="gymRepsInput" inputmode="numeric" placeholder="次數/組">
+              <input type="number" id="gymRepsInput" inputmode="numeric" placeholder="次數/組" oninput="updateE1rmHint()">
             </div>
+            <div class="gym-stepper">
+              <button type="button" onclick="gymStep(-5)">−5</button><button type="button" onclick="gymStep(-2.5)">−2.5</button>
+              <button type="button" onclick="gymStep(2.5)">+2.5</button><button type="button" onclick="gymStep(5)">+5</button>
+            </div>
+            <div id="gymE1rmHint" class="gym-hint" style="min-height:16px;margin-bottom:8px;"></div>
             <button class="submit-btn" id="gymLogSubmitBtn" style="width:100%;" onclick="submitGymLog()">+ 新增這一組</button>
             <button class="gen-btn" id="repeatSetBtn" style="width:100%;margin-top:8px;display:none;" onclick="repeatLastSet()">🔁 重複上一組</button>
             <button class="gen-btn" id="gymCancelEditBtn" style="width:100%;margin-top:8px;display:none;" onclick="cancelEditGym()">取消修改</button>
           </div>
+
+          <div class="field-label">⏱ 組間休息（記錄後自動倒數）</div>
+          <div class="choice-row" id="gymRestRow" style="margin:6px 0 4px;"></div>
+
+          <div id="gymLogSummary"></div>
           <div id="gymLogList"></div>
+          <button class="gen-btn" style="width:100%;margin-top:10px;" onclick="saveGymTemplateFromLog()">📋 把這天的訓練存成菜單</button>
         </div>
 
         <div class="card">
@@ -2036,7 +2089,30 @@
           <svg class="mood-chart" id="gymTrendSvg"></svg>
           <div id="gymTrendEmpty" class="empty-state" style="display:none;">選一個動作看看重量變化</div>
         </div>
+
+        <div class="card">
+          <div class="field-label" style="margin-top:0;">📊 訓練分析</div>
+          <div id="gymAnalysis"><div class="empty-state" style="padding:14px 0">載入中…</div></div>
+        </div>
+
+        <div class="card">
+          <div class="field-label" style="margin-top:0;">📋 我的訓練菜單</div>
+          <div id="gymTemplates"></div>
+        </div>
+
+        <div class="card">
+          <div class="field-label" style="margin-top:0;">🧮 槓片計算機</div>
+          <div class="gym-form">
+            <div class="gym-form-row">
+              <input type="number" id="plateTarget" inputmode="decimal" step="0.5" placeholder="目標總重(kg)" oninput="calcPlates()">
+              <select id="plateBar" onchange="calcPlates()"><option value="20">奧槓 20kg</option><option value="15">女子槓 15kg</option><option value="10">短槓 10kg</option><option value="0">無槓（只算槓片）</option></select>
+            </div>
+          </div>
+          <div id="plateResult" style="font-size:13.5px;line-height:1.7;"></div>
+        </div>
       </div>
+
+      <div id="restTimerBar" class="rest-bar" style="display:none;"><span>⏱ 休息</span><b id="restTimerText">0:00</b><button onclick="adjustRest(15)">+15秒</button><button onclick="stopRestTimer()">略過</button></div>
 
       <div id="fitSubWeight" style="display:none;">
         <div class="card">
@@ -2616,64 +2692,198 @@ const COLOR_PRESETS = ['#FFB4A2','#F5A3C7','#C9A6E8','#A8DDB5','#D3C0FF','#FFE29
 
 const STOCK_ACTIONS = [{ v: 'buy', label: '買進' }, { v: 'sell', label: '賣出' }];
 let selectedStockAction = 'buy';
-const GYM_BODY_PARTS = [
+// ===== 重訓器械資料庫 =====
+// 類型 t：m=器械（選重式／掛片式／史密斯等）、f=自由重量、c=纜繩／滑輪、b=徒手／自重、k=有氧
+// 欄位：[中文名稱, 英文名稱（搜尋用）, 類型, 使用提示]
+const GYM_PARTS = [
   { key: 'chest', label: '胸', icon: '🏋️' },
   { key: 'back', label: '背', icon: '🦾' },
-  { key: 'legs', label: '腿', icon: '🦵' },
   { key: 'shoulders', label: '肩', icon: '🤸' },
   { key: 'arms', label: '手臂', icon: '💪' },
+  { key: 'legs', label: '腿臀', icon: '🦵' },
   { key: 'core', label: '核心', icon: '🧘' },
-  { key: 'cardio', label: '有氧', icon: '🏃' }
+  { key: 'cardio', label: '有氧', icon: '🏃' },
+  { key: 'full', label: '全身', icon: '🔥' }
 ];
-const GYM_EQUIPMENT = {
+const GYM_BODY_PARTS = GYM_PARTS;
+const GYM_TYPES = [
+  { k: 'all', label: '全部' }, { k: 'm', label: '🛠 器械' }, { k: 'f', label: '🏋️ 自由重量' },
+  { k: 'c', label: '🔗 纜繩' }, { k: 'b', label: '🤸 徒手' }, { k: 'k', label: '🏃 有氧' }
+];
+const GYM_TYPE_TAG = { m: '器械', f: '自由', c: '纜繩', b: '徒手', k: '有氧' };
+const GYM_DB_RAW = {
   chest: [
-    { name: '槓鈴臥推', icon: '🏋️', tip: '握距略寬於肩，下放時手肘約45度，避免完全鎖死關節。' },
-    { name: '啞鈴臥推', icon: '🏋️', tip: '活動範圍比槓鈴大，注意肩胛骨後收穩定。' },
-    { name: '蝴蝶機／夾胸機', icon: '🦋', tip: '手肘微彎，聚焦胸肌收縮，避免用手臂發力。' },
-    { name: '上斜臥推機', icon: '📐', tip: '椅背角度30-45度，主要刺激上胸。' },
-    { name: '雙槓撐體', icon: '🤸', tip: '身體微前傾可加強胸肌參與，垂直下降則偏三頭肌。' }
+    ['坐姿推胸機', 'Chest Press Machine', 'm', '背貼緊椅背、肩胛後收，推到手肘微彎即可，避免鎖死。'],
+    ['上斜推胸機', 'Incline Chest Press Machine', 'm', '主要刺激上胸，握把高度約在胸口上緣。'],
+    ['下斜推胸機', 'Decline Chest Press Machine', 'm', '偏下胸，肩膀不要聳起來。'],
+    ['掛片式推胸機', 'Hammer Strength Chest Press', 'm', '掛片式可左右獨立出力，兩邊重量要平均。'],
+    ['蝴蝶機／夾胸機', 'Pec Deck / Butterfly', 'm', '手肘微彎，聚焦胸肌收縮，避免用手臂發力。'],
+    ['槓鈴臥推', 'Barbell Bench Press', 'f', '握距略寬於肩，下放時手肘約45度，建議有人保護或用安全槓。'],
+    ['上斜槓鈴臥推', 'Incline Barbell Bench Press', 'f', '椅背30-45度，槓鈴落在上胸。'],
+    ['下斜槓鈴臥推', 'Decline Barbell Bench Press', 'f', '腳要固定好，下放到下胸位置。'],
+    ['啞鈴臥推', 'Dumbbell Bench Press', 'f', '活動範圍比槓鈴大，注意肩胛骨後收穩定。'],
+    ['上斜啞鈴臥推', 'Incline Dumbbell Press', 'f', '手肘不要打太開，約45度。'],
+    ['啞鈴飛鳥', 'Dumbbell Fly', 'f', '手肘微彎固定角度，像擁抱大樹，不要放太低傷肩。'],
+    ['史密斯機臥推', 'Smith Machine Bench Press', 'm', '軌道固定較安全，注意椅子位置讓槓鈴落在胸口。'],
+    ['史密斯機上斜臥推', 'Smith Machine Incline Press', 'm', '椅背角度約30度，推起時不要聳肩。'],
+    ['龍門架夾胸（高位）', 'High Cable Crossover', 'c', '由上往下往中間夾，偏下胸。'],
+    ['龍門架夾胸（低位）', 'Low Cable Crossover', 'c', '由下往上夾，偏上胸。'],
+    ['纜繩單臂推胸', 'Single-arm Cable Chest Press', 'c', '核心收緊避免身體被拉著轉。'],
+    ['啞鈴仰臥拉舉', 'Dumbbell Pullover', 'f', '手肘微彎，感受胸與闊背延展。'],
+    ['伏地挺身', 'Push-up', 'b', '身體一直線，下放到胸口接近地面。'],
+    ['助力雙槓撐體機', 'Assisted Dip Machine', 'm', '配重越大越輕鬆，身體微前傾偏胸。'],
+    ['雙槓撐體（胸）', 'Chest Dip', 'b', '身體微前傾可加強胸肌參與，下放不要過深傷肩。']
   ],
   back: [
-    { name: '滑輪下拉', icon: '⬇️', tip: '寬握練闊背肌外側，窄握練中下背，避免用身體晃動借力。' },
-    { name: '坐姿划船', icon: '🚣', tip: '挺胸夾背，肩胛骨往後夾，避免聳肩。' },
-    { name: '槓鈴划船', icon: '🏋️', tip: '上身前傾約45度，核心收緊保護下背。' },
-    { name: '單臂啞鈴划船', icon: '💪', tip: '另一手扶穩支撐，肘部貼近身體向後拉。' },
-    { name: '引體向上', icon: '🧗', tip: '肩胛骨先下沉再發力，避免完全依賴手臂。' }
-  ],
-  legs: [
-    { name: '腿推機', icon: '🦵', tip: '雙腳與肩同寬踩踏板，膝蓋方向與腳尖一致，避免內夾。' },
-    { name: '槓鈴深蹲', icon: '🏋️', tip: '核心收緊，重心放在腳跟，膝蓋不超過腳尖太多。' },
-    { name: '腿彎舉機', icon: '🦿', tip: '訓練股二頭肌，動作放慢避免用甩的方式借力。' },
-    { name: '腿伸屈機', icon: '🦵', tip: '訓練股四頭肌，膝蓋對齊機器轉軸，避免完全鎖死。' },
-    { name: '史密斯機', icon: '🏗️', tip: '軌道固定較安全，適合新手練深蹲或臀推。' },
-    { name: '臀推', icon: '🍑', tip: '肩胛上緣靠椅凳，臀部發力頂起，避免用下背代償。' }
+    ['滑輪下拉', 'Lat Pulldown', 'c', '寬握練闊背肌外側，下拉時胸挺出、避免身體晃動借力。'],
+    ['窄握下拉', 'Close-grip Pulldown', 'c', '三角把手拉到上胸，手肘貼近身體。'],
+    ['反握下拉', 'Reverse-grip Pulldown', 'c', '偏下闊背與二頭，手肘往下往後夾。'],
+    ['坐姿划船機', 'Seated Row Machine', 'm', '挺胸夾背，肩胛骨往後夾，避免聳肩。'],
+    ['胸靠式划船機', 'Chest-supported Row Machine', 'm', '胸口貼緊靠墊，避免下背代償。'],
+    ['掛片式高位划船', 'Hammer Strength High Row', 'm', '手肘往後下方拉，練上背與闊背。'],
+    ['掛片式低位划船', 'Hammer Strength Low Row', 'm', '偏中背，拉到底停一秒再放。'],
+    ['坐姿纜繩划船', 'Seated Cable Row', 'c', '身體保持挺直，不要用腰後仰甩。'],
+    ['T槓划船', 'T-Bar Row', 'f', '上身前傾約45度，核心收緊保護下背。'],
+    ['槓鈴划船', 'Barbell Row', 'f', '背打直、髖部後推，槓鈴拉向肚臍。'],
+    ['單臂啞鈴划船', 'One-arm Dumbbell Row', 'f', '另一手扶穩支撐，肘部貼近身體向後拉。'],
+    ['直臂下壓', 'Straight-arm Pulldown', 'c', '手臂微彎固定，用闊背把繩子壓向大腿。'],
+    ['引體向上', 'Pull-up', 'b', '肩胛骨先下沉再發力，避免完全依賴手臂。'],
+    ['反手引體向上', 'Chin-up', 'b', '二頭參與較多，下放到手臂接近伸直。'],
+    ['助力引體向上機', 'Assisted Pull-up Machine', 'm', '配重越大越輕鬆，逐步降低輔助重量。'],
+    ['倒立划船／反向划船', 'Inverted Row', 'b', '身體一直線，用背把胸口拉向槓子。'],
+    ['硬舉', 'Deadlift', 'f', '背打直、槓鈴貼腿，用髖與腿發力把槓拉起。'],
+    ['羅馬尼亞硬舉', 'Romanian Deadlift', 'f', '膝蓋微彎，髖往後推，感受腿後側拉伸。'],
+    ['六角槓硬舉', 'Trap Bar Deadlift', 'f', '對下背較友善，適合新手學習硬舉。'],
+    ['槓鈴聳肩', 'Barbell Shrug', 'f', '往上聳不要轉肩，頂點停一下。'],
+    ['啞鈴聳肩', 'Dumbbell Shrug', 'f', '手臂自然下垂，肩膀往耳朵方向上提。'],
+    ['羅馬椅背伸展', 'Back Extension (Roman Chair)', 'b', '起來到身體一直線即可，不要過度後仰。'],
+    ['坐姿背伸展機', 'Seated Back Extension Machine', 'm', '動作放慢，下背不適就降低重量。']
   ],
   shoulders: [
-    { name: '肩推機', icon: '🏋️', tip: '背部貼緊椅背，避免過度後仰借力。' },
-    { name: '啞鈴側平舉', icon: '💪', tip: '手肘微彎，抬到與肩同高即可，避免聳肩。' },
-    { name: '啞鈴肩推', icon: '🏋️', tip: '核心收緊，避免腰部過度後拱。' },
-    { name: '反向蝴蝶機', icon: '🦋', tip: '練後三角肌，肩胛骨後夾，避免用手臂甩動。' }
+    ['坐姿肩推機', 'Shoulder Press Machine', 'm', '背部貼緊椅背，避免過度後仰借力。'],
+    ['掛片式肩推機', 'Hammer Strength Shoulder Press', 'm', '軌跡偏弧形，推到手肘微彎。'],
+    ['啞鈴肩推', 'Dumbbell Shoulder Press', 'f', '核心收緊，避免腰部過度後拱。'],
+    ['槓鈴肩推', 'Overhead Press', 'f', '臀部夾緊、核心繃住，槓鈴垂直推過頭頂。'],
+    ['阿諾肩推', 'Arnold Press', 'f', '推的同時旋轉手腕，前中束都有刺激。'],
+    ['史密斯機肩推', 'Smith Machine Shoulder Press', 'm', '軌道固定較安全，坐姿推起時背貼椅背。'],
+    ['啞鈴側平舉', 'Dumbbell Lateral Raise', 'f', '手肘微彎，抬到與肩同高即可，避免聳肩。'],
+    ['側平舉機', 'Lateral Raise Machine', 'm', '手肘抵住墊子往外抬，聚焦中束。'],
+    ['纜繩側平舉', 'Cable Lateral Raise', 'c', '單手側拉，全程張力穩定。'],
+    ['啞鈴前平舉', 'Dumbbell Front Raise', 'f', '抬到與肩同高，不要用身體甩。'],
+    ['反向蝴蝶機', 'Reverse Pec Deck / Rear Delt Fly', 'm', '練後三角肌，肩胛骨後夾，避免用手臂甩動。'],
+    ['啞鈴俯身飛鳥', 'Bent-over Rear Delt Fly', 'f', '上身前傾，手肘微彎往兩側展開。'],
+    ['面拉', 'Face Pull', 'c', '拉向臉部兩側，手肘高於手腕，保護肩膀。'],
+    ['槓鈴直立划船', 'Upright Row', 'f', '握距略寬於肩，拉到胸口下緣即可。'],
   ],
   arms: [
-    { name: '二頭彎舉', icon: '💪', tip: '手肘固定在身體兩側，避免搖晃借力。' },
-    { name: '三頭下壓', icon: '🔽', tip: '手肘貼緊身體，只有前臂在動。' },
-    { name: '牧師椅彎舉', icon: '🪑', tip: '手臂固定在斜墊上，孤立訓練二頭肌。' },
-    { name: '啞鈴臂屈伸', icon: '🏋️', tip: '手肘朝上固定，練三頭肌後側。' }
+    ['啞鈴二頭彎舉', 'Dumbbell Biceps Curl', 'f', '手肘固定在身體兩側，避免搖晃借力。'],
+    ['槓鈴二頭彎舉', 'Barbell Curl', 'f', '身體保持直立，不要用腰甩起槓鈴。'],
+    ['EZ槓彎舉', 'EZ-bar Curl', 'f', '曲柄握把對手腕較友善。'],
+    ['錘式彎舉', 'Hammer Curl', 'f', '掌心相對，加強肱肌與前臂。'],
+    ['牧師椅彎舉', 'Preacher Curl', 'f', '手臂固定在斜墊上，孤立訓練二頭肌。'],
+    ['二頭彎舉機', 'Biceps Curl Machine', 'm', '手肘對準轉軸，動作放慢。'],
+    ['纜繩二頭彎舉', 'Cable Biceps Curl', 'c', '全程有張力，頂端用力夾一下。'],
+    ['集中彎舉', 'Concentration Curl', 'f', '手肘抵住大腿內側，專注單邊收縮。'],
+    ['三頭下壓', 'Triceps Pushdown', 'c', '手肘貼緊身體，只有前臂在動。'],
+    ['繩索三頭下壓', 'Rope Pushdown', 'c', '下壓到底時把繩子往兩側拉開。'],
+    ['反握三頭下壓', 'Reverse-grip Pushdown', 'c', '用較輕重量，注意手腕穩定。'],
+    ['仰臥臂屈伸', 'Skull Crusher', 'f', '手肘朝上固定，槓鈴往額頭上方放下。'],
+    ['啞鈴頸後臂屈伸', 'Overhead Dumbbell Extension', 'f', '手肘朝上固定，練三頭肌長頭。'],
+    ['纜繩過頭三頭伸展', 'Cable Overhead Extension', 'c', '背對滑輪、手肘固定向前，伸直時三頭用力。'],
+    ['三頭臂屈伸機', 'Triceps Extension Machine', 'm', '背貼緊，肘不外開。'],
+    ['窄握臥推', 'Close-grip Bench Press', 'f', '握距約與肩同寬，手肘貼近身體。'],
+    ['板凳撐體', 'Bench Dip', 'b', '手肘向後、肩膀不要下沉過深。'],
+    ['助力雙槓撐體（三頭）', 'Assisted Dip (Triceps)', 'm', '身體直立偏三頭，手肘貼身。'],
+    ['腕彎舉', 'Wrist Curl', 'f', '前臂靠在凳上，只動手腕。'],
+    ['反握腕彎舉', 'Reverse Wrist Curl', 'f', '用輕重量，練前臂伸肌。']
+  ],
+  legs: [
+    ['腿推機', 'Leg Press', 'm', '雙腳與肩同寬踩踏板，膝蓋方向與腳尖一致，避免內夾。'],
+    ['45度腿推機', '45° Leg Press', 'm', '下放到膝蓋約90度，腰臀不要離開椅墊。'],
+    ['水平腿推機', 'Horizontal / Seated Leg Press', 'm', '背貼緊椅背，推出時膝蓋不要鎖死。'],
+    ['腿伸屈機（伸腿）', 'Leg Extension', 'm', '訓練股四頭肌，膝蓋對齊機器轉軸，避免完全鎖死。'],
+    ['坐姿腿彎舉機', 'Seated Leg Curl', 'm', '訓練股二頭肌，動作放慢避免用甩的方式借力。'],
+    ['俯臥腿彎舉機', 'Lying Leg Curl', 'm', '臀部不要翹起，拉到底停一下。'],
+    ['槓鈴深蹲', 'Barbell Back Squat', 'f', '核心收緊，重心放在腳跟，蹲到大腿與地面平行。'],
+    ['前蹲舉', 'Front Squat', 'f', '手肘抬高、軀幹挺直，更偏股四頭。'],
+    ['史密斯機深蹲', 'Smith Machine Squat', 'm', '軌道固定較安全，腳可稍微往前站。'],
+    ['哈克深蹲機', 'Hack Squat', 'm', '背貼緊，膝蓋與腳尖同向。'],
+    ['高腳杯深蹲', 'Goblet Squat', 'f', '雙手捧著啞鈴/壺鈴，適合學習深蹲姿勢。'],
+    ['保加利亞分腿蹲', 'Bulgarian Split Squat', 'f', '後腳墊高，前腳膝蓋對準腳尖。'],
+    ['啞鈴弓步蹲', 'Dumbbell Lunge', 'f', '上身挺直，前膝不要內夾。'],
+    ['走步弓箭步', 'Walking Lunge', 'f', '步伐夠大，後膝接近地面。'],
+    ['階梯登踏', 'Step-up', 'f', '用前腳發力踩上，不要靠後腳蹬。'],
+    ['臀推機', 'Hip Thrust Machine', 'm', '頂點夾臀停一秒，下巴微收。'],
+    ['槓鈴臀推', 'Barbell Hip Thrust', 'f', '肩胛上緣靠椅凳，臀部發力頂起，避免用下背代償。'],
+    ['臀橋', 'Glute Bridge', 'b', '腳跟踩穩，頂到肩膝呈一直線。'],
+    ['髖外展機', 'Hip Abduction Machine', 'm', '背貼緊，往外打開時臀中肌用力。'],
+    ['髖內收機', 'Hip Adduction Machine', 'm', '夾緊時大腿內側用力，動作放慢。'],
+    ['纜繩後踢', 'Cable Glute Kickback', 'c', '腰不要代償，用臀部往後上方踢。'],
+    ['站姿後踢機', 'Standing Glute Kickback Machine', 'm', '往後踢到臀部收縮，不要過度後仰。'],
+    ['直腿硬舉', 'Stiff-leg Deadlift', 'f', '膝蓋微彎、背打直，感受腿後側拉伸。'],
+    ['早安體前屈', 'Good Morning', 'f', '輕重量即可，髖往後推、背不要拱。'],
+    ['站姿提踵機', 'Standing Calf Raise', 'm', '腳跟下放到底再踮到頂，停一下。'],
+    ['坐姿提踵機', 'Seated Calf Raise', 'm', '膝蓋彎曲偏比目魚肌，動作要到位。'],
+    ['腿推機提踵', 'Leg Press Calf Raise', 'm', '膝蓋保持伸直，只動腳踝。']
   ],
   core: [
-    { name: '捲腹機', icon: '🧘', tip: '專注腹肌收縮發力，避免用脖子出力。' },
-    { name: '懸吊抬腿', icon: '🦵', tip: '核心收緊控制下放速度，避免甩動。' },
-    { name: '平板支撐', icon: '🧘', tip: '維持身體一直線，避免塌腰或翹臀。' },
-    { name: '俄羅斯轉體', icon: '🔄', tip: '雙腳可離地增加難度，轉動來自腹斜肌而非手臂。' }
+    ['捲腹機', 'Ab Crunch Machine', 'm', '專注腹肌收縮發力，避免用脖子出力。'],
+    ['轉體機', 'Rotary Torso Machine', 'm', '轉動來自腹斜肌，髖部固定。'],
+    ['背部伸展機', 'Lower Back Machine', 'm', '動作放慢，起身不過度後仰。'],
+    ['懸吊抬腿', 'Hanging Leg Raise', 'b', '核心收緊控制下放速度，避免甩動。'],
+    ['懸吊屈膝抬腿', 'Hanging Knee Raise', 'b', '適合入門，抬到膝蓋超過髖部。'],
+    ['羅馬椅抬腿', "Captain's Chair Leg Raise", 'b', '背貼靠墊，骨盆後傾把腿抬起。'],
+    ['仰臥起坐', 'Sit-up', 'b', '雙手交叉胸前，不要拉脖子。'],
+    ['捲腹', 'Crunch', 'b', '下背貼地，只抬起肩胛。'],
+    ['反向捲腹', 'Reverse Crunch', 'b', '用下腹把骨盆捲起，不要靠甩腿。'],
+    ['平板支撐', 'Plank', 'b', '維持身體一直線，避免塌腰或翹臀。'],
+    ['側平板支撐', 'Side Plank', 'b', '髖部抬高不下沉，雙邊都要練。'],
+    ['俄羅斯轉體', 'Russian Twist', 'b', '雙腳可離地增加難度，轉動來自腹斜肌而非手臂。'],
+    ['腹輪', 'Ab Wheel Rollout', 'b', '腹部收緊，不要塌腰，由跪姿開始。'],
+    ['纜繩跪姿捲腹', 'Cable Crunch', 'c', '用腹部把頭胸往骨盆捲，不要用手臂拉。'],
+    ['纜繩砍木', 'Cable Woodchopper', 'c', '轉動軀幹帶動手臂，腳站穩。'],
+    ['死蟲式', 'Dead Bug', 'b', '下背貼地，對側手腳慢慢伸展。'],
+    ['登山者', 'Mountain Climber', 'b', '身體撐穩，膝蓋快速交替往胸口帶。'],
+    ['健身球捲腹', 'Stability Ball Crunch', 'b', '球放腰下，核心穩住再捲起。']
   ],
   cardio: [
-    { name: '跑步機', icon: '🏃', tip: '循序漸進調整速度與坡度，注意手臂自然擺動。' },
-    { name: '飛輪／室內腳踏車', icon: '🚴', tip: '調整座椅高度避免膝蓋過度伸直。' },
-    { name: '橢圓機', icon: '🌀', tip: '低衝擊訓練心肺，可同時運用上肢握把。' },
-    { name: '划船機', icon: '🚣', tip: '腿推、身體後仰、手臂拉，三階段順序發力。' }
+    ['跑步機', 'Treadmill', 'k', '循序漸進調整速度與坡度，注意手臂自然擺動。'],
+    ['斜坡健走', 'Incline Walk', 'k', '坡度8-12%、速度4-6km/h，減少衝擊又消耗高。'],
+    ['立式飛輪／直立腳踏車', 'Upright Bike', 'k', '調整座椅高度避免膝蓋過度伸直。'],
+    ['臥式腳踏車', 'Recumbent Bike', 'k', '背部有支撐，對下背與膝蓋較友善。'],
+    ['飛輪車', 'Spin Bike', 'k', '站騎時核心收緊，阻力循序調整。'],
+    ['橢圓機', 'Elliptical', 'k', '低衝擊訓練心肺，可同時運用上肢握把。'],
+    ['登階機', 'Stair Climber / StepMill', 'k', '挺直身體，不要把體重壓在扶手上。'],
+    ['划船機', 'Rowing Machine', 'k', '腿推、身體後仰、手臂拉，三階段順序發力。'],
+    ['空氣單車', 'Air Bike', 'k', '手腳並用，適合間歇衝刺訓練。'],
+    ['滑雪機', 'SkiErg', 'k', '髖部後推帶動手臂下拉，核心穩定。'],
+    ['跳繩', 'Jump Rope', 'k', '小跳、手腕轉繩，落地輕盈。']
+  ],
+  full: [
+    ['壺鈴擺盪', 'Kettlebell Swing', 'f', '髖部發力把壺鈴盪起，不是用手臂拉。'],
+    ['壺鈴土耳其起立', 'Turkish Get-up', 'f', '動作慢、眼睛盯著壺鈴，先用輕重量。'],
+    ['壺鈴高腳杯深蹲', 'Kettlebell Goblet Squat', 'f', '胸口挺起，手肘往內側推開膝蓋。'],
+    ['藥球砸球', 'Medicine Ball Slam', 'f', '全身發力往下砸，注意地面護墊。'],
+    ['戰繩', 'Battle Rope', 'f', '半蹲姿、核心穩定，用髖肩帶動繩子。'],
+    ['雪橇推', 'Sled Push', 'f', '身體前傾、腳步有力，推動全身力量。'],
+    ['農夫走路', "Farmer's Carry", 'f', '雙手拿重物，挺胸走穩，練握力與核心。'],
+    ['TRX懸吊划船', 'TRX Row', 'b', '身體一直線，拉得越直越吃力。'],
+    ['TRX懸吊伏地挺身', 'TRX Push-up', 'b', '不穩定訓練核心，動作放慢。'],
+    ['波比跳', 'Burpee', 'b', '節奏穩定，落地時核心收緊保護下背。'],
+    ['箱跳', 'Box Jump', 'b', '落地輕、膝蓋對準腳尖，先從低箱開始。'],
+    ['抓舉／挺舉', 'Clean / Snatch', 'f', '技術性高，建議請教練指導再加重。'],
+    ['BOSU球平衡訓練', 'BOSU Balance', 'b', '先從徒手開始，穩定後再加動作。'],
+    ['彈力帶訓練', 'Resistance Band', 'b', '張力隨拉長增加，全程控制速度。'],
+    ['跳繩雙搖', 'Double Under', 'k', '手腕快速轉繩，高強度間歇很適合。']
   ]
 };
-let selectedGymPart = null;
+const GYM_DB = [];
+Object.keys(GYM_DB_RAW).forEach(p => GYM_DB_RAW[p].forEach(r => GYM_DB.push({ n: r[0], en: r[1], t: r[2], tip: r[3], p: p })));
+let selectedGymPart = null;     // chest/back/…，或特殊值 'fav'（常用）、'recent'（最近練過）
+let gymTypeFilter = 'all';
+let gymPrefs = { favs: [], restSec: 90, templates: [] };
+let gymHistoryNames_ = [];
+let gymSummaryCache_ = {};
 let lastGymSet = null;
 
 let currentDate = new Date();
@@ -5416,7 +5626,9 @@ async function loadFitnessPage() {
   initRecordDatePicker('gym', () => loadGymLog());
   loadGymLog();
   loadGymExerciseNames();
-  renderGymPartRow();
+  loadGymPrefs();
+  renderGymEquipGrid();
+  loadGymAnalysis();
   loadFitHome();
   initRecordDatePicker('weight');
   initRecordDatePicker('weightHome');
@@ -5509,34 +5721,349 @@ async function deleteWeightItem(id) {
     alert('刪除失敗：' + err.message);
   }
 }
+/* ================= 重訓：器械選擇／上次紀錄／PR／休息計時／分析／菜單／槓片 ================= */
+function gymDbFind_(name) { return GYM_DB.find(x => x.n === name) || null; }
+function gymPartOf(name) {
+  const n = String(name || '').trim();
+  if (!n) return 'other';
+  let hit = gymDbFind_(n);
+  if (!hit) hit = GYM_DB.find(x => n.indexOf(x.n) >= 0 || (n.length >= 2 && x.n.indexOf(n) >= 0));
+  return hit ? hit.p : 'other';
+}
+function gymE1rm(w, r) {
+  w = Number(w) || 0; r = Number(r) || 0;
+  if (w <= 0) return 0;
+  if (r <= 1) return w;
+  return Math.round(w * (1 + Math.min(r, 30) / 30) * 10) / 10;
+}
+function gymNum_(v) { const n = Number(v); return isFinite(n) ? n : 0; }
+function gymVolume_(g) { return gymNum_(g.weight) * (gymNum_(g.sets) || 1) * (gymNum_(g.reps) || 1); }
+function gymFmtKg_(n) { return (Math.round(n * 10) / 10).toLocaleString('en-US'); }
+
+/* ---- 偏好（常用⭐／菜單／休息秒數）：本機快取 + 後端跨裝置同步 ---- */
+const GYM_PREFS_LS = 'lifelog_gym_prefs';
+function loadGymPrefsLocal_() {
+  try {
+    const p = JSON.parse(localStorage.getItem(GYM_PREFS_LS) || 'null');
+    if (p) gymPrefs = { favs: p.favs || [], restSec: p.restSec == null ? 90 : p.restSec, templates: p.templates || [] };
+  } catch (e) {}
+}
+async function loadGymPrefs() {
+  loadGymPrefsLocal_();
+  renderGymRestRow(); renderGymPartRow(); renderGymTemplates();
+  try {
+    const res = await fetch(`${CONFIG.GAS_URL}?action=getGymPrefs`, { cache: 'no-store' });
+    const p = await res.json();
+    if (p && Array.isArray(p.favs)) {
+      gymPrefs = { favs: p.favs, restSec: p.restSec, templates: p.templates || [] };
+      try { localStorage.setItem(GYM_PREFS_LS, JSON.stringify(gymPrefs)); } catch (e) {}
+      renderGymRestRow(); renderGymPartRow(); renderGymEquipGrid(); renderGymTemplates();
+    }
+  } catch (err) {}
+}
+let gymPrefsTimer_ = null;
+function saveGymPrefs() {
+  try { localStorage.setItem(GYM_PREFS_LS, JSON.stringify(gymPrefs)); } catch (e) {}
+  clearTimeout(gymPrefsTimer_);
+  gymPrefsTimer_ = setTimeout(async () => {
+    try {
+      const r = await postJSON({ action: 'saveGymPrefs', prefs: gymPrefs });
+      if (r && r.ok === false) showToast(r.message || '同步失敗', 3000);
+    } catch (e) { showToast('常用設定同步失敗，已先存在本機', 3000); }
+  }, 600);
+}
+
+/* ---- 器械選擇 ---- */
 function renderGymPartRow() {
   const row = document.getElementById('gymPartRow');
   if (!row) return;
-  row.innerHTML = GYM_BODY_PARTS.map(p =>
-    `<div class="choice-chip${selectedGymPart === p.key ? ' active' : ''}" onclick="selectGymPart('${p.key}')">${p.icon} ${p.label}</div>`
+  const chips = [{ key: 'fav', label: '常用', icon: '⭐' }, { key: 'recent', label: '最近', icon: '🕘' }].concat(GYM_PARTS);
+  row.innerHTML = chips.map(p =>
+    `<div class="choice-chip gym-chip${selectedGymPart === p.key ? ' active' : ''}" onclick="selectGymPart('${p.key}')">${p.icon} ${p.label}</div>`
+  ).join('');
+  const tr = document.getElementById('gymTypeRow');
+  if (tr) tr.innerHTML = GYM_TYPES.map(t =>
+    `<div class="choice-chip gym-chip small${gymTypeFilter === t.k ? ' active' : ''}" onclick="setGymType('${t.k}')">${t.label}</div>`
   ).join('');
 }
 function selectGymPart(key) {
   selectedGymPart = selectedGymPart === key ? null : key;
-  renderGymPartRow();
-  renderGymEquipGrid();
-  document.getElementById('gymEquipTip').style.display = 'none';
+  const s = document.getElementById('gymEquipSearch'); if (s) s.value = '';
+  renderGymPartRow(); renderGymEquipGrid();
 }
+function setGymType(k) { gymTypeFilter = k; renderGymPartRow(); renderGymEquipGrid(); }
+function onGymSearch() { renderGymEquipGrid(); }
+function gymNameToItem_(n) { return gymDbFind_(n) || { n: n, en: '', t: '', tip: '', p: gymPartOf(n) }; }
 function renderGymEquipGrid() {
   const grid = document.getElementById('gymEquipGrid');
-  if (!selectedGymPart) { grid.innerHTML = ''; return; }
-  const list = GYM_EQUIPMENT[selectedGymPart] || [];
-  grid.innerHTML = list.map((eq, i) =>
-    `<div class="gym-equip-item" onclick="pickGymEquipment('${selectedGymPart}', ${i})"><span class="ge-icon">${eq.icon}</span>${escapeHtml(eq.name)}</div>`
+  if (!grid) return;
+  const q = ((document.getElementById('gymEquipSearch') || {}).value || '').trim().toLowerCase();
+  let list = null, emptyMsg = '先選一個部位，或輸入關鍵字搜尋 🔍';
+  if (q) { list = GYM_DB.filter(x => x.n.toLowerCase().includes(q) || x.en.toLowerCase().includes(q)); emptyMsg = '找不到這個器械，可以直接在下方輸入名稱自訂 ✍️'; }
+  else if (selectedGymPart === 'fav') { list = gymPrefs.favs.map(gymNameToItem_); emptyMsg = '還沒有常用器械，點器械右上角的 ☆ 就能加入'; }
+  else if (selectedGymPart === 'recent') { list = gymHistoryNames_.map(gymNameToItem_); emptyMsg = '還沒有訓練紀錄'; }
+  else if (selectedGymPart) list = GYM_DB.filter(x => x.p === selectedGymPart);
+  if (list && gymTypeFilter !== 'all') list = list.filter(x => !x.t || x.t === gymTypeFilter);
+  if (!list || !list.length) { grid.innerHTML = `<div class="gym-grid-empty">${emptyMsg}</div>`; return; }
+  grid.innerHTML = list.map(eq => {
+    const fav = gymPrefs.favs.includes(eq.n);
+    return `<div class="gym-equip-item" data-n="${escapeHtml(eq.n)}" onclick="pickGymEquipmentByName(this.dataset.n)">` +
+      `<button class="ge-star${fav ? ' on' : ''}" aria-label="加入常用" onclick="event.stopPropagation();toggleGymFav(this.parentNode.dataset.n)">${fav ? '★' : '☆'}</button>` +
+      `<span class="ge-name">${escapeHtml(eq.n)}</span>${eq.t ? `<span class="ge-tag">${GYM_TYPE_TAG[eq.t]}</span>` : ''}</div>`;
+  }).join('');
+}
+function toggleGymFav(name) {
+  const i = gymPrefs.favs.indexOf(name);
+  if (i >= 0) gymPrefs.favs.splice(i, 1);
+  else { if (gymPrefs.favs.length >= 50) { alert('常用器械最多 50 個'); return; } gymPrefs.favs.push(name); }
+  saveGymPrefs(); renderGymEquipGrid(); vibrate(8);
+}
+function pickGymEquipmentByName(name) {
+  const eq = gymDbFind_(name);
+  selectGymExercise(name, eq ? eq.tip : '');
+}
+function selectGymExercise(name, tipText, fallback) {
+  document.getElementById('gymExerciseInput').value = name;
+  const tip = document.getElementById('gymEquipTip');
+  if (tipText) { tip.style.display = 'block'; tip.textContent = '💡 ' + tipText; } else tip.style.display = 'none';
+  loadGymExerciseSummary(name, fallback);
+}
+function onGymExerciseChange() {
+  const name = document.getElementById('gymExerciseInput').value.trim();
+  if (!name) { document.getElementById('gymLastBox').style.display = 'none'; return; }
+  const eq = gymDbFind_(name);
+  const tip = document.getElementById('gymEquipTip');
+  if (eq) { tip.style.display = 'block'; tip.textContent = '💡 ' + eq.tip; } else tip.style.display = 'none';
+  loadGymExerciseSummary(name);
+}
+
+/* ---- 上次紀錄 + 個人紀錄（Strong／Hevy 式「上次」提示） ---- */
+async function loadGymExerciseSummary(name, fallback) {
+  const box = document.getElementById('gymLastBox');
+  box.style.display = 'block';
+  box.innerHTML = '<span class="gym-hint">讀取上次紀錄…</span>';
+  const before = getRecordDate('gym');
+  try {
+    const res = await fetch(`${CONFIG.GAS_URL}?action=getGymExerciseSummary&exercise=${encodeURIComponent(name)}&before=${before}`, { cache: 'no-store' });
+    const sm = await res.json();
+    gymSummaryCache_[name] = sm;
+    if (document.getElementById('gymExerciseInput').value.trim() !== name) return;
+    renderGymLastBox(name, sm);
+    if (sm && sm.last && sm.last.sets.length && !editingGymId) applyLastToForm(sm.last.sets[sm.last.sets.length - 1], false);
+    else if (fallback && !editingGymId) applyLastToForm(fallback, false);
+  } catch (err) { box.style.display = 'none'; }
+}
+function renderGymLastBox(name, sm) {
+  const box = document.getElementById('gymLastBox');
+  if (!sm || !sm.count) { box.innerHTML = '<div class="gym-hint">🌱 第一次練這個動作，先用輕重量抓感覺</div>'; return; }
+  const fmt = s => `${s.weight ? s.weight + 'kg' : '自重'}${s.sets ? '×' + s.sets + '組' : ''}${s.reps ? '×' + s.reps + '下' : ''}`;
+  let html = '';
+  if (sm.last) {
+    html += `<div class="gl-row"><b>上次 ${sm.last.date.slice(5)}</b>　${sm.last.sets.map(fmt).join('、')}　<a href="javascript:void(0)" onclick="applyLastFromCache()">套用</a></div>`;
+  }
+  if (sm.best) html += `<div class="gl-row">🏆 最佳 ${sm.best.weight}kg×${sm.best.reps || 1}（預估 1RM ${sm.best.e1rm}kg）</div>`;
+  box.innerHTML = html;
+}
+function applyLastToForm(s, vib) {
+  document.getElementById('gymWeightInput').value = s.weight || '';
+  document.getElementById('gymSetsInput').value = s.sets || '';
+  document.getElementById('gymRepsInput').value = s.reps || '';
+  updateE1rmHint(); if (vib) vibrate(10);
+}
+function applyLastFromCache() {
+  const name = document.getElementById('gymExerciseInput').value.trim();
+  const sm = gymSummaryCache_[name];
+  if (sm && sm.last && sm.last.sets.length) applyLastToForm(sm.last.sets[sm.last.sets.length - 1], true);
+}
+function gymStep(d) {
+  const el = document.getElementById('gymWeightInput');
+  el.value = Math.max(0, Math.round(((parseFloat(el.value) || 0) + d) * 100) / 100) || '';
+  updateE1rmHint(); vibrate(6);
+}
+function updateE1rmHint() {
+  const w = parseFloat(document.getElementById('gymWeightInput').value), r = parseInt(document.getElementById('gymRepsInput').value, 10);
+  const el = document.getElementById('gymE1rmHint');
+  if (w > 0 && r >= 1) el.textContent = `預估 1RM ≈ ${gymE1rm(w, r)}kg　・　每組總量 ${gymFmtKg_(w * r)}kg`;
+  else el.textContent = '';
+}
+
+/* ---- 組間休息計時 ---- */
+const GYM_REST_OPTS = [0, 45, 60, 90, 120, 180];
+let restEnd_ = 0, restTimer_ = null, audioCtx_ = null;
+function renderGymRestRow() {
+  const row = document.getElementById('gymRestRow');
+  if (!row) return;
+  row.innerHTML = GYM_REST_OPTS.map(s =>
+    `<div class="choice-chip gym-chip small${gymPrefs.restSec === s ? ' active' : ''}" onclick="setGymRest(${s})">${s === 0 ? '關閉' : (s >= 60 && s % 60 === 0 ? (s / 60) + ' 分' : s + ' 秒')}</div>`
   ).join('');
 }
-function pickGymEquipment(partKey, idx) {
-  const eq = GYM_EQUIPMENT[partKey][idx];
-  document.getElementById('gymExerciseInput').value = eq.name;
-  const tip = document.getElementById('gymEquipTip');
-  tip.style.display = 'block';
-  tip.textContent = '💡 ' + eq.tip;
+function setGymRest(s) { gymPrefs.restSec = s; saveGymPrefs(); renderGymRestRow(); }
+function primeAudio_() {
+  try { if (!audioCtx_) audioCtx_ = new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx_.state === 'suspended') audioCtx_.resume(); } catch (e) {}
 }
+function beep_() {
+  try {
+    if (!audioCtx_) return;
+    [0, 0.25].forEach(t => {
+      const o = audioCtx_.createOscillator(), g = audioCtx_.createGain();
+      o.frequency.value = 880; g.gain.value = 0.15; o.connect(g); g.connect(audioCtx_.destination);
+      o.start(audioCtx_.currentTime + t); o.stop(audioCtx_.currentTime + t + 0.15);
+    });
+  } catch (e) {}
+}
+function startRestTimer(sec) {
+  if (!sec) return;
+  restEnd_ = Date.now() + sec * 1000;
+  document.getElementById('restTimerBar').style.display = 'flex';
+  clearInterval(restTimer_);
+  restTimer_ = setInterval(tickRest_, 250); tickRest_();
+}
+function tickRest_() {
+  const left = Math.ceil((restEnd_ - Date.now()) / 1000);
+  if (left <= 0) { stopRestTimer(); vibrate([200, 100, 200]); beep_(); showToast('休息結束，來下一組 💪', 2600); return; }
+  document.getElementById('restTimerText').textContent = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
+}
+function adjustRest(d) { restEnd_ += d * 1000; tickRest_(); }
+function stopRestTimer() { clearInterval(restTimer_); restTimer_ = null; document.getElementById('restTimerBar').style.display = 'none'; }
+
+/* ---- 今日重訓清單（依動作分組、顯示組序／預估 1RM／總量） ---- */
+function renderGymLog(list) {
+  gymLogCache_ = Array.isArray(list) ? list : [];
+  const area = document.getElementById('gymLogList'), sum = document.getElementById('gymLogSummary');
+  const isToday = getRecordDate('gym') === fmtDate(new Date());
+  if (!gymLogCache_.length) {
+    if (sum) sum.innerHTML = '';
+    area.innerHTML = `<div class="empty-state" style="padding:14px 0;">${isToday ? '今天' : '這天'}還沒有紀錄任何動作</div>`;
+    renderGymTemplateBar();
+    return;
+  }
+  const groups = [];
+  gymLogCache_.forEach(g => {
+    let grp = groups.find(x => x.ex === g.exercise);
+    if (!grp) { grp = { ex: g.exercise, rows: [] }; groups.push(grp); }
+    grp.rows.push(g);
+  });
+  const totalSets = gymLogCache_.reduce((a, g) => a + (gymNum_(g.sets) || 1), 0);
+  const totalVol = gymLogCache_.reduce((a, g) => a + gymVolume_(g), 0);
+  if (sum) sum.innerHTML = `<div class="gym-sum"><div><b>${groups.length}</b><span>動作</span></div><div><b>${totalSets}</b><span>組</span></div><div><b>${gymFmtKg_(totalVol)}</b><span>總量 kg</span></div></div>`;
+  area.innerHTML = groups.map(grp => `
+    <div class="gym-group"><div class="gym-group-title">${escapeHtml(grp.ex)}</div>
+    ${grp.rows.map((g, i) => {
+      const e = gymE1rm(g.weight, g.reps);
+      return `<div class="gym-log-item${editingGymId === g.id ? ' editing' : ''}">
+        <div><span class="gl-idx">${i + 1}</span><span class="gl-detail" style="margin-left:0">${g.weight ? g.weight + 'kg・' : ''}${g.sets ? g.sets + '組' : ''}${g.reps ? '×' + g.reps + '下' : ''}${e ? `　<i class="gl-e1rm">1RM≈${e}</i>` : ''}</span></div>
+        <span class="row-acts"><button class="row-act" aria-label="修改" onclick="editGymLogItem('${g.id}')">✏️</button><button class="gl-del" aria-label="刪除" onclick="deleteGymLogItem('${g.id}')">✕</button></span>
+      </div>`;
+    }).join('')}</div>`).join('');
+  renderGymTemplateBar();
+}
+
+/* ---- 訓練分析：肌群訓練量、PR 榜 ---- */
+let gymAnaDays = 7, gymAnaRows_ = null;
+function setGymAnaDays(d) { gymAnaDays = d; renderGymAnalysis(); }
+async function loadGymAnalysis() {
+  const to = fmtDate(new Date()), from = fmtDate(new Date(Date.now() - 364 * 86400000));
+  try {
+    const res = await fetch(`${CONFIG.GAS_URL}?action=getGymRange&from=${from}&to=${to}`, { cache: 'no-store' });
+    const rows = await res.json();
+    gymAnaRows_ = Array.isArray(rows) ? rows : [];
+  } catch (err) { gymAnaRows_ = null; }
+  renderGymAnalysis();
+}
+function renderGymAnalysis() {
+  const el = document.getElementById('gymAnalysis');
+  if (!el) return;
+  const chips = [7, 30, 90].map(d => `<div class="choice-chip gym-chip small${gymAnaDays === d ? ' active' : ''}" onclick="setGymAnaDays(${d})">近 ${d} 天</div>`).join('');
+  if (!gymAnaRows_) { el.innerHTML = '<div class="empty-state">載入分析失敗，稍後再試</div>'; return; }
+  const since = fmtDate(new Date(Date.now() - (gymAnaDays - 1) * 86400000));
+  const rows = gymAnaRows_.filter(r => r.date >= since);
+  if (!rows.length) { el.innerHTML = `<div class="choice-row" style="margin:6px 0 8px">${chips}</div><div class="empty-state" style="padding:14px 0">這段期間還沒有重訓紀錄</div>`; return; }
+  const partLabel = { other: '其他' }; GYM_PARTS.forEach(p => partLabel[p.key] = p.icon + ' ' + p.label);
+  const by = {}; let vol = 0, sets = 0; const days = new Set();
+  rows.forEach(r => {
+    const p = gymPartOf(r.exercise), s = gymNum_(r.sets) || 1;
+    by[p] = by[p] || { sets: 0, vol: 0 }; by[p].sets += s; by[p].vol += gymVolume_(r);
+    vol += gymVolume_(r); sets += s; days.add(r.date);
+  });
+  const keys = Object.keys(by).sort((a, b) => by[b].sets - by[a].sets), max = by[keys[0]].sets;
+  const bars = keys.map(k => `<div class="ana-row"><span class="ana-l">${partLabel[k] || k}</span><div class="ana-bar"><i style="width:${Math.max(4, by[k].sets / max * 100)}%"></i></div><span class="ana-v">${by[k].sets} 組</span></div>`).join('');
+  // PR：近一年每個動作預估 1RM 最高的一組
+  const best = {};
+  gymAnaRows_.forEach(r => {
+    const w = gymNum_(r.weight); if (w <= 0) return;
+    const e = gymE1rm(w, r.reps);
+    if (!best[r.exercise] || e > best[r.exercise].e) best[r.exercise] = { e: e, w: w, reps: r.reps, date: r.date };
+  });
+  const prs = Object.keys(best).sort((a, b) => best[b].e - best[a].e).slice(0, 8)
+    .map(k => `<div class="pr-row"><span>🏆 ${escapeHtml(k)}</span><span>${best[k].w}kg×${best[k].reps || 1}<i>${best[k].date.slice(5)}</i></span></div>`).join('');
+  el.innerHTML = `<div class="choice-row" style="margin:6px 0 8px">${chips}</div>
+    <div class="gym-sum"><div><b>${days.size}</b><span>訓練天數</span></div><div><b>${sets}</b><span>總組數</span></div><div><b>${gymFmtKg_(vol)}</b><span>總量 kg</span></div></div>
+    <div class="field-label">肌群訓練量（組數）</div>${bars}
+    ${prs ? `<div class="field-label">個人紀錄 PR（近一年・預估 1RM 排行）</div>${prs}` : ''}`;
+}
+
+/* ---- 訓練菜單（Hevy「Routine」） ---- */
+let activeGymTemplate = -1;
+function renderGymTemplates() {
+  const el = document.getElementById('gymTemplates');
+  if (!el) return;
+  if (!gymPrefs.templates.length) { el.innerHTML = '<div class="gym-hint" style="margin:6px 0 10px">還沒有菜單。先在上方記錄一次訓練，再按「存成菜單」。</div>'; return; }
+  el.innerHTML = gymPrefs.templates.map((t, i) => `
+    <div class="tpl-item${activeGymTemplate === i ? ' active' : ''}"><div><b>${escapeHtml(t.name)}</b><span>${t.items.length} 個動作</span></div>
+    <div><button class="gen-btn" onclick="startGymTemplate(${i})">${activeGymTemplate === i ? '進行中' : '開始'}</button><button class="gl-del" aria-label="刪除菜單" onclick="deleteGymTemplate(${i})">✕</button></div></div>`).join('');
+}
+function saveGymTemplateFromLog() {
+  if (!gymLogCache_.length) { alert('先記錄至少一組訓練，才能存成菜單'); return; }
+  if (gymPrefs.templates.length >= 8) { alert('菜單最多 8 個，請先刪除一個'); return; }
+  const name = (prompt('菜單名稱（例如：胸＋三頭日）') || '').trim().slice(0, 20);
+  if (!name) return;
+  const seen = {};
+  gymLogCache_.forEach(g => { seen[g.exercise] = g; });
+  const items = Object.keys(seen).slice(0, 15).map(k => ({ e: k, w: seen[k].weight === '' ? '' : seen[k].weight, s: seen[k].sets, r: seen[k].reps }));
+  gymPrefs.templates.push({ name, items });
+  saveGymPrefs(); renderGymTemplates(); showToast('菜單已儲存 📋');
+}
+function deleteGymTemplate(i) {
+  const t = gymPrefs.templates[i]; if (!t) return;
+  showConfirm(`刪除菜單「${t.name}」？`).then(ok => {
+    if (!ok) return;
+    gymPrefs.templates.splice(i, 1);
+    if (activeGymTemplate === i) activeGymTemplate = -1; else if (activeGymTemplate > i) activeGymTemplate--;
+    saveGymPrefs(); renderGymTemplates(); renderGymTemplateBar();
+  });
+}
+function startGymTemplate(i) { activeGymTemplate = i; renderGymTemplates(); renderGymTemplateBar(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+function renderGymTemplateBar() {
+  const bar = document.getElementById('gymTemplateBar');
+  if (!bar) return;
+  const t = gymPrefs.templates[activeGymTemplate];
+  if (!t) { bar.style.display = 'none'; return; }
+  const done = new Set(gymLogCache_.map(g => g.exercise));
+  bar.style.display = 'block';
+  bar.innerHTML = `<div class="field-label" style="margin-top:0">📋 ${escapeHtml(t.name)}　<a href="javascript:void(0)" onclick="activeGymTemplate=-1;renderGymTemplates();renderGymTemplateBar()">結束</a></div>
+    <div class="choice-row" style="margin:6px 0 12px">${t.items.map((it, k) =>
+      `<div class="choice-chip gym-chip small${done.has(it.e) ? ' active' : ''}" onclick="pickTemplateItem(${k})">${done.has(it.e) ? '✓ ' : ''}${escapeHtml(it.e)}</div>`).join('')}</div>`;
+}
+function pickTemplateItem(k) {
+  const it = (gymPrefs.templates[activeGymTemplate] || { items: [] }).items[k]; if (!it) return;
+  const eq = gymDbFind_(it.e);
+  selectGymExercise(it.e, eq ? eq.tip : '', { weight: it.w, sets: it.s, reps: it.r });
+  document.getElementById('gymExerciseInput').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+/* ---- 槓片計算機 ---- */
+function calcPlates() {
+  const target = parseFloat(document.getElementById('plateTarget').value);
+  const bar = parseFloat(document.getElementById('plateBar').value);
+  const out = document.getElementById('plateResult');
+  if (!(target > 0)) { out.textContent = ''; return; }
+  if (target < bar) { out.textContent = `目標重量比槓鈴本身（${bar}kg）還輕`; return; }
+  let side = Math.round((target - bar) / 2 * 100) / 100;
+  const parts = [];
+  [25, 20, 15, 10, 5, 2.5, 1.25].forEach(p => { const n = Math.floor(side / p + 1e-9); if (n > 0) { parts.push(`${p}kg × ${n}`); side = Math.round((side - n * p) * 100) / 100; } });
+  out.innerHTML = parts.length ? `每邊裝：<b>${parts.join(' ＋ ')}</b>${side > 0 ? `<br><span class="gym-hint">還差每邊 ${side}kg，湊不出（常見最小槓片 1.25kg）</span>` : ''}` : '只有槓鈴本身';
+}
+
 /* ================= 股票 ================= */
 function renderStockActionRow() {
   const row = document.getElementById('stockActionRow');
@@ -6981,7 +7508,10 @@ async function loadGymExerciseNames() {
   try {
     const res = await fetch(`${CONFIG.GAS_URL}?action=getGymExerciseNames`, { cache: 'no-store' });
     const names = await res.json();
-    document.getElementById('gymExerciseList').innerHTML = names.map(n => `<option value="${escapeHtml(n)}">`).join('');
+    gymHistoryNames_ = names;
+    const allNames = Array.from(new Set(names.concat(GYM_DB.map(x => x.n))));
+    document.getElementById('gymExerciseList').innerHTML = allNames.map(n => '<option value="' + escapeHtml(n) + '">').join('');
+    if (selectedGymPart === 'recent') renderGymEquipGrid();
     const sel = document.getElementById('gymTrendSelect');
     const prevVal = sel.value;
     sel.innerHTML = '<option value="">選擇動作…</option>' + names.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
@@ -7023,17 +7553,6 @@ async function loadGymLog() {
 }
 let gymLogCache_ = [];
 let editingGymId = null;
-function renderGymLog(list) {
-  gymLogCache_ = Array.isArray(list) ? list : [];
-  const area = document.getElementById('gymLogList');
-  if (!gymLogCache_.length) { area.innerHTML = '<div class="empty-state" style="padding:14px 0;">今天還沒有紀錄任何動作</div>'; return; }
-  area.innerHTML = gymLogCache_.map(g => `
-    <div class="gym-log-item${editingGymId === g.id ? ' editing' : ''}">
-      <div><span class="gl-ex">${escapeHtml(g.exercise)}</span><span class="gl-detail">${g.weight ? g.weight + 'kg・' : ''}${g.sets ? g.sets + '組' : ''}${g.reps ? '×' + g.reps + '下' : ''}</span></div>
-      <span class="row-acts"><button class="row-act" aria-label="修改" onclick="editGymLogItem('${g.id}')">✏️</button><button class="gl-del" aria-label="刪除" onclick="deleteGymLogItem('${g.id}')">✕</button></span>
-    </div>
-  `).join('');
-}
 function editGymLogItem(id) {
   const g = gymLogCache_.find(x => x.id === id);
   if (!g) return;
@@ -7060,6 +7579,7 @@ function cancelEditGym() { resetGymForm_(); renderGymLog(gymLogCache_); }
 async function submitGymLog() {
   const btn = document.getElementById('gymLogSubmitBtn');
   if (btn.disabled) return;
+  primeAudio_();
   const exercise = document.getElementById('gymExerciseInput').value.trim();
   if (!exercise) { alert('請輸入器械/動作名稱'); return; }
   if (exercise.length > 40) { alert('動作名稱太長（最多 40 字）'); return; }
@@ -7072,6 +7592,13 @@ async function submitGymLog() {
   const date = getRecordDate('gym');
   if (date > fmtDate(new Date())) { alert('日期不能是未來的日期'); return; }
   const isEdit = !!editingGymId;
+  let prMsg = '';
+  const wNum = Number(weight), rNum = Number(reps) || 1, smPrev = gymSummaryCache_[exercise];
+  if (!isEdit && wNum > 0 && smPrev && smPrev.count > 0) {
+    const e1 = gymE1rm(wNum, rNum);
+    if (smPrev.maxWeight && wNum > smPrev.maxWeight.weight) prMsg = '🏆 重量新紀錄！' + wNum + 'kg';
+    else if (smPrev.best && e1 > smPrev.best.e1rm) prMsg = '🏆 預估 1RM 新紀錄！' + e1 + 'kg';
+  }
   btn.disabled = true;
   btn.textContent = isEdit ? '更新中…' : '記錄中…';
   try {
@@ -7081,11 +7608,22 @@ async function submitGymLog() {
     const result = await postJSON(body);
     if (result && (result.error || result.ok === false)) throw new Error(result.error || result.message || '儲存失敗');
     resetGymForm_();
+    updateE1rmHint();
     if (!isEdit) {
       document.getElementById('repeatSetBtn').style.display = 'block';
       lastGymSet = { exercise, weight, sets, reps };
+      if (wNum > 0) {
+        const sm = gymSummaryCache_[exercise] || (gymSummaryCache_[exercise] = { count: 0, last: null, best: null, maxWeight: null });
+        const e1 = gymE1rm(wNum, rNum);
+        sm.count++;
+        if (!sm.maxWeight || wNum > sm.maxWeight.weight) sm.maxWeight = { weight: wNum, reps: rNum, date: date };
+        if (!sm.best || e1 > sm.best.e1rm) sm.best = { weight: wNum, sets: Number(sets) || 0, reps: rNum, e1rm: e1, date: date };
+      }
+      startRestTimer(gymPrefs.restSec);
     }
-    showToast(isEdit ? '這組已更新 💪' : pick(['這組收工啦 💪', '記下這一組了 🏋️', '又進步一點點 🌱']));
+    if (prMsg) { showToast(prMsg, 3200); vibrate([30, 40, 30, 40, 80]); }
+    else showToast(isEdit ? '這組已更新 💪' : pick(['這組收工啦 💪', '記下這一組了 🏋️', '又進步一點點 🌱']));
+    loadGymAnalysis();
     loadGymLog();
     loadGymExerciseNames();
     loadWeekProgress();
