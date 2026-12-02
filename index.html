@@ -985,6 +985,19 @@
     padding:6px 2px;border-bottom:1px dashed var(--line);
   }
   .weight-list-item .w-val{color:var(--ink);font-weight:700;}
+  .body-chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 4px;}
+  .body-chip{border:1.5px solid var(--line);background:var(--input-bg);color:var(--ink-soft);border-radius:999px;padding:4px 11px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;}
+  .body-chip.active{background:var(--accent);border-color:var(--accent);color:#fff;}
+  .body-chart{width:100%;height:120px;display:block;}
+  .body-stats-row{display:flex;gap:6px;margin-top:6px;}
+  .body-stat{flex:1;background:var(--input-bg);border-radius:10px;padding:6px 4px;text-align:center;min-width:0;}
+  .body-stat b{display:block;font-size:14px;color:var(--ink);}
+  .body-stat span{font-size:11px;color:var(--ink-soft);}
+  .body-day{padding:8px 2px;border-bottom:1px dashed var(--line);}
+  .body-day .bd-head{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--ink-soft);}
+  .body-day .bd-vals{display:flex;gap:12px;flex-wrap:wrap;margin-top:3px;font-size:13px;color:var(--ink);}
+  .body-day .bd-vals b{font-weight:700;}
+  .body-day .bd-src{font-size:11px;opacity:.7;}
   .weight-delta{font-size:11.5px;margin-left:6px;}
   .weight-delta.down{color:#3E8C5B;}
   .weight-delta.up{color:var(--accent-dark);}
@@ -2020,6 +2033,8 @@
       <div class="card" id="fitHomeWeightCard">
         <div class="field-label" style="margin-top:0;">⚖️ 記錄體重</div>
         <div id="fitHomeWeight" class="empty-state" style="padding:6px 0;">還沒有體重紀錄</div>
+        <div id="fitBodyTrend"></div>
+        <div class="advanced-link" style="margin-top:8px;" onclick="showBodyDetail()">📋 詳細記錄與變化 →</div>
         <div class="record-date-row" data-picker="weightHome" style="margin-top:10px;">
           <div class="opt-chip" data-days-ago="0">今天</div>
           <div class="opt-chip" data-days-ago="1">昨天</div>
@@ -2032,6 +2047,22 @@
         </div>
       </div>
       <div class="advanced-link" onclick="showFitAdvanced('goal')">⚙️ 訓練設定（部位／器械／目標／趨勢…）→</div>
+    </div>
+
+    <div id="fitBodyWrap" style="display:none;">
+      <div class="advanced-back" onclick="showFitHome()">← 今天運動</div>
+      <div class="card">
+        <div class="field-label" style="margin-top:0;">📊 身體數據變化</div>
+        <div class="body-chips" id="bdRangeChips"></div>
+        <div id="bdSummary"></div>
+        <div class="body-chips" id="bdMetricChips"></div>
+        <div id="bdChart"></div>
+      </div>
+      <div class="card">
+        <div class="field-label" style="margin-top:0;">📋 詳細記錄</div>
+        <div id="bdList"><div class="empty-state" style="padding:10px 0;">載入中…</div></div>
+        <button class="gen-btn" id="bdMoreBtn" style="width:100%;margin-top:8px;display:none;" onclick="bodyDetailMore_()">顯示更多</button>
+      </div>
     </div>
 
     <div id="fitAdvancedWrap" style="display:none;">
@@ -3338,6 +3369,7 @@ function goRecordWeight_() {
   switchTab('page-fit');
   setTimeout(() => {
     document.getElementById('fitAdvancedWrap').style.display = 'none';
+    document.getElementById('fitBodyWrap').style.display = 'none';
     document.getElementById('fitSubHome').style.display = 'block';
     const el = document.getElementById('weightHomeInput');
     if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.focus(); }
@@ -3740,65 +3772,107 @@ function switchFitSubTab(tab) {
   document.getElementById('fitTabWeight').classList.toggle('active', tab === 'weight');
 }
 // Phase07：健身頁預設只顯示「今天運動」摘要卡，完整的目標／重訓／體重設定收進「訓練設定」
+let fitAdvInit_ = false;
+function initFitAdvanced_() {
+  if (fitAdvInit_) return;
+  fitAdvInit_ = true;
+  initRecordDatePicker('gym', () => loadGymLog());
+  loadGymLog();
+  loadGymExerciseNames();
+  loadGymPrefs();
+  renderGymEquipGrid();
+  loadGymAnalysis();
+  initGymImages();
+  initRecordDatePicker('weight');
+}
 function showFitAdvanced(tab) {
   document.getElementById('fitSubHome').style.display = 'none';
+  document.getElementById('fitBodyWrap').style.display = 'none';
   document.getElementById('fitAdvancedWrap').style.display = 'block';
+  initFitAdvanced_();
   switchFitSubTab(tab || 'goal');
 }
 function showFitHome() {
   document.getElementById('fitAdvancedWrap').style.display = 'none';
+  document.getElementById('fitBodyWrap').style.display = 'none';
   document.getElementById('fitSubHome').style.display = 'block';
   loadFitHome();
 }
 // 健身首頁摘要：本週目標進度、最近一次重訓、目前體重——都是既有資料，只是換一種簡化的方式先呈現
-async function loadFitHome() {
+// ---- 運動頁資料：一次請求（getFitPageBundle）取回所有首頁需要的資料，並用本機快取先秒開畫面 ----
+const FIT_BUNDLE_LS = 'lifelog_fit_bundle_v1';
+let fitBundleBusy_ = false, fitBundleDirty_ = false, fitBundleWaiters_ = [];
+function applyFitBundle_(b, fromCache) {
+  if (!b) return;
+  if (b.profile) {
+    const p = b.profile;
+    selectedGoal = p.goal; selectedLocation = p.location; selectedDays = parseInt(p.daysPerWeek);
+    renderFitForm(); renderPlan(p.plan);
+  }
+  if (b.week) applyWeekProgress_(b.week, fromCache);
+  if (b.streak && !fromCache) applyStreak_(b.streak);
+  if (Array.isArray(b.bodyStats)) applyBodyStats_(b.bodyStats);
+  if (b.weekLog && Array.isArray(b.weekLog.items) && !fromCache) renderFitWeekLog_(b.weekLog);
+}
+function applyWeekProgress_(p, silent) {
+  const circle = document.getElementById('progressCircle');
+  const circumference = 188.5;
+  if (p.target) {
+    const ratio = Math.min(p.daysThisWeek / p.target, 1);
+    document.getElementById('fitHomeGoalLabel').textContent = '本週目標';
+    document.getElementById('fitHomeGoalValue').textContent = `${p.daysThisWeek} / ${p.target}`;
+    document.getElementById('fitHomeProgressFill').style.width = (ratio * 100) + '%';
+    circle.setAttribute('stroke-dashoffset', circumference - ratio * circumference);
+    document.getElementById('progressPct').textContent = p.daysThisWeek + '/' + p.target;
+    document.getElementById('progressText').innerHTML = `本週已經運動 <b>${p.daysThisWeek}</b> 天，目標是每週 <b>${p.target}</b> 天，加油！💪`;
+    if (!silent && p.daysThisWeek >= p.target && celebratedWeekGoalDate !== p.weekStart) {
+      celebratedWeekGoalDate = p.weekStart;
+      celebrate('這週的運動目標達成了！', '🎯');
+    }
+  } else {
+    document.getElementById('fitHomeGoalLabel').textContent = '本週運動天數';
+    document.getElementById('fitHomeGoalValue').textContent = String(p.daysThisWeek || 0);
+    document.getElementById('fitHomeProgressFill').style.width = '0%';
+    circle.setAttribute('stroke-dashoffset', circumference);
+    document.getElementById('progressPct').textContent = p.daysThisWeek;
+    document.getElementById('progressText').textContent = '本週已記錄 ' + p.daysThisWeek + ' 天運動，設定目標讓進度更清楚吧';
+  }
+}
+function applyStreak_(s) {
+  const restArea = document.getElementById('restBannerArea');
+  restArea.innerHTML = s.suggestRest ? `<div class="rest-banner">🌿 ${escapeHtml(s.restMessage)}</div>` : '';
+  if (STREAK_MILESTONES.includes(s.streak) && !celebratedStreaks.has(s.streak)) {
+    celebratedStreaks.add(s.streak);
+    celebrate(`連續運動 ${s.streak} 天了！`, '🔥');
+  }
+}
+// 同時多個呼叫（刪除／新增後常一次呼叫好幾個 load*）合併成一次請求；請求進行中又有新變動就在結束後再補抓一次
+function loadFitHome() {
+  return new Promise(resolve => {
+    fitBundleWaiters_.push(resolve);
+    if (fitBundleBusy_) { fitBundleDirty_ = true; return; }
+    runFitBundle_();
+  });
+}
+async function runFitBundle_() {
+  fitBundleBusy_ = true; fitBundleDirty_ = false;
+  const waiters = fitBundleWaiters_; fitBundleWaiters_ = [];
+  const mySeq = ++fitWeekLogSeq_;
   try {
-    loadFitWeekLog();
-    const [weekRes, weightRes] = await Promise.all([
-      fetch(`${CONFIG.GAS_URL}?action=getWeekProgress`, { cache: 'no-store' }),
-      fetch(`${CONFIG.GAS_URL}?action=getBodyStats`, { cache: 'no-store' })
-    ]);
-    const week = await weekRes.json();
-    const weightList = await weightRes.json();
-
-    if (week.target) {
-      const ratio = Math.min(week.daysThisWeek / week.target, 1);
-      document.getElementById('fitHomeGoalValue').textContent = `${week.daysThisWeek} / ${week.target}`;
-      document.getElementById('fitHomeProgressFill').style.width = (ratio * 100) + '%';
-    } else {
-      document.getElementById('fitHomeGoalLabel').textContent = '本週運動天數';
-      document.getElementById('fitHomeGoalValue').textContent = String(week.daysThisWeek || 0);
-      document.getElementById('fitHomeProgressFill').style.width = '0%';
-    }
-
-    const weightArea = document.getElementById('fitHomeWeight');
-    if (weightList && weightList.length) {
-      const latest = weightList[weightList.length - 1];
-      const prev = weightList.length > 1 ? weightList[weightList.length - 2] : null;
-      let deltaHtml = '';
-      if (prev) {
-        const diff = Math.round((parseFloat(latest.weight) - parseFloat(prev.weight)) * 10) / 10;
-        if (diff !== 0) deltaHtml = `<span class="fit-home-weight-delta" style="color:${diff > 0 ? '#C9705E' : '#3D8A5F'};">${diff > 0 ? '+' : ''}${diff}kg</span>`;
-      }
-      weightArea.className = '';
-      const dHtml = (cur, pv, unit) => {
-        if (cur == null || pv == null) return '';
-        const d = Math.round((cur - pv) * 10) / 10;
-        return d === 0 ? '' : `<span class="fit-home-weight-delta" style="color:${d > 0 ? '#C9705E' : '#3D8A5F'};">${d > 0 ? '+' : ''}${d}${unit}</span>`;
-      };
-      const prevBf = [...weightList].reverse().slice(1).find(x => x.bodyFat != null);
-      const prevLean = [...weightList].reverse().slice(1).find(x => x.lean != null);
-      let extra = '';
-      if (latest.bodyFat != null) extra += `<div style="font-size:13px;margin-top:4px;">🔥 體脂 <b>${latest.bodyFat}%</b>${dHtml(latest.bodyFat, prevBf && prevBf.bodyFat, '%')}</div>`;
-      if (latest.lean != null) extra += `<div style="font-size:13px;margin-top:2px;">💪 淨體重 <b>${latest.lean} kg</b>${dHtml(latest.lean, prevLean && prevLean.lean, 'kg')}</div>`;
-      const badge = latest.source === 'hc' ? `<span style="font-size:11px;opacity:.7;margin-left:6px;">⚖️ 體脂計</span>` : '';
-      weightArea.innerHTML = `<span class="fit-home-weight-value">${latest.weight} kg</span>${deltaHtml}${badge}${extra}`;
-    } else {
-      weightArea.className = 'empty-state';
-      weightArea.style.padding = '6px 0';
-      weightArea.textContent = '還沒有體重紀錄';
-    }
-  } catch (err) {}
+    const res = await fetch(`${CONFIG.GAS_URL}?action=getFitPageBundle${fitWeekAnchor_ ? '&date=' + fitWeekAnchor_ : ''}`, { cache: 'no-store' });
+    const b = await res.json();
+    if (b && !b.error) {
+      if (mySeq === fitWeekLogSeq_ && !fitBundleDirty_) applyFitBundle_(b, false);
+      else { const copy = Object.assign({}, b); delete copy.weekLog; applyFitBundle_(copy, false); }
+      if (!fitWeekAnchor_) { try { localStorage.setItem(FIT_BUNDLE_LS, JSON.stringify({ week: b.week, bodyStats: b.bodyStats })); } catch (e) {} }
+    } else throw new Error('bad');
+  } catch (err) {
+    const area = document.getElementById('fitWeekLog');
+    if (area && !area.querySelector('.gym-log-item')) area.innerHTML = '<div class="empty-state" style="padding:10px 0;">暫時讀不到本週紀錄（記得更新 Apps Script 並重新部署）</div>';
+  }
+  fitBundleBusy_ = false;
+  waiters.forEach(r => r());
+  if (fitBundleDirty_ || fitBundleWaiters_.length) { fitBundleDirty_ = false; runFitBundle_(); }
 }
 // 股票頁分成四個子分頁，避免全部卡片疊在一起要滑很久
 function switchStockSubTab(tab) {
@@ -5661,77 +5735,167 @@ function renderFitForm() {
 async function loadFitnessPage() {
   if (!checkConfig()) return;
   document.getElementById('fitAdvancedWrap').style.display = 'none';
+  document.getElementById('fitBodyWrap').style.display = 'none';
   document.getElementById('fitSubHome').style.display = 'block';
   renderFitForm();
+  // 先用上次的快取秒開，再用一次請求更新
   try {
-    const res = await fetch(`${CONFIG.GAS_URL}?action=getFitnessProfile`, { cache: 'no-store' });
-    const profile = await res.json();
-    if (profile) {
-      selectedGoal = profile.goal; selectedLocation = profile.location; selectedDays = parseInt(profile.daysPerWeek);
-      renderFitForm();
-      renderPlan(profile.plan);
-    }
-  } catch (err) {}
-  loadWeekProgress();
-  loadStreak();
-  loadWeightList();
-  initRecordDatePicker('gym', () => loadGymLog());
-  loadGymLog();
-  loadGymExerciseNames();
-  loadGymPrefs();
-  renderGymEquipGrid();
-  loadGymAnalysis();
-  initGymImages();
-  loadWatchSyncStatus();
-  loadFitHome();
+    const cached = JSON.parse(localStorage.getItem(FIT_BUNDLE_LS) || 'null');
+    if (cached) applyFitBundle_(cached, true);
+  } catch (e) {}
   initRecordDatePicker('weight');
   initRecordDatePicker('weightHome');
   initRecordDatePicker('exerciseVideo');
   initRecordDatePicker('workoutManual');
-  loadExerciseVideos();
+  await loadFitHome();
+  loadWatchSyncStatus();
+  if (fitAdvInit_) { loadGymLog(); loadGymAnalysis(); }
 }
 
-async function loadStreak() {
-  try {
-    const res = await fetch(`${CONFIG.GAS_URL}?action=getStreak`, { cache: 'no-store' });
-    const s = await res.json();
-    const restArea = document.getElementById('restBannerArea');
-    restArea.innerHTML = s.suggestRest ? `<div class="rest-banner">🌿 ${escapeHtml(s.restMessage)}</div>` : '';
-    if (STREAK_MILESTONES.includes(s.streak) && !celebratedStreaks.has(s.streak)) {
-      celebratedStreaks.add(s.streak);
-      celebrate(`連續運動 ${s.streak} 天了！`, '🔥');
-    }
-  } catch (err) {}
-}
+function loadStreak() { return loadFitHome(); }
 
 let editingWeightId = null;
 let weightStatsCache_ = [];
-async function loadWeightList() {
-  try {
-    const res = await fetch(`${CONFIG.GAS_URL}?action=getBodyStats`, { cache: 'no-store' });
-    const stats = await res.json();
-    const listEl = document.getElementById('weightList');
-    if (!Array.isArray(stats)) return;
-    weightStatsCache_ = stats;
-    if (!stats.length) { listEl.innerHTML = ''; return; }
-    const recent = stats.slice(-8).reverse();
-    listEl.innerHTML = recent.map((s, i) => {
-      const prev = recent[i + 1];
-      let delta = '';
-      if (prev) {
-        const diff = (parseFloat(s.weight) - parseFloat(prev.weight)).toFixed(1);
-        if (diff != 0) delta = `<span class="weight-delta ${diff > 0 ? 'up' : 'down'}">${diff > 0 ? '+' : ''}${diff}</span>`;
-      }
-      const acts = s.id
-        ? `<span class="row-acts"><button class="row-act" aria-label="修改" onclick="editWeightItem('${s.id}')">✏️</button><button class="row-act danger" aria-label="刪除" onclick="deleteWeightItem('${s.id}')">🗑️</button></span>`
-        : '';
-      const parts = [];
-      if (s.bodyFat != null) parts.push(`體脂 ${s.bodyFat}%`);
-      if (s.lean != null) parts.push(`淨體重 ${s.lean}kg`);
-      const comp = parts.length ? `<div style="width:100%;font-size:12px;opacity:.7;margin-top:2px;">${s.source === 'hc' ? '⚖️ ' : ''}${parts.join('｜')}</div>` : '';
-      return `<div class="weight-list-item"><span>${escapeHtml(s.date)}</span><span><span class="w-val">${s.weight} kg</span>${delta}${acts}</span>${comp}</div>`;
-    }).join('');
-  } catch (err) {}
+function loadWeightList() { return loadFitHome(); }
+function dHtmlBody_(cur, pv, unit) {
+  if (cur == null || pv == null) return '';
+  const d = Math.round((cur - pv) * 10) / 10;
+  return d === 0 ? '' : `<span class="fit-home-weight-delta" style="color:${d > 0 ? '#C9705E' : '#3D8A5F'};">${d > 0 ? '+' : ''}${d}${unit}</span>`;
+}
+let bodyRange_ = 7, bodyMetric_ = 'weight', bdListLimit_ = 30;
+const BODY_METRICS_ = { weight: ['體重', 'kg', '#C9705E'], bodyFat: ['體脂', '%', '#E0A23A'], lean: ['淨體重', 'kg', '#3D8A5F'] };
+function applyBodyStats_(stats) {
+  weightStatsCache_ = stats;
+  renderBodyHome_(stats);
+  renderBodyTrend_();
+  renderWeightList_(stats);
+  if (document.getElementById('fitBodyWrap').style.display !== 'none') renderBodyDetail_();
+}
+function renderBodyHome_(list) {
+  const weightArea = document.getElementById('fitHomeWeight');
+  if (!list.length) {
+    weightArea.className = 'empty-state'; weightArea.style.padding = '6px 0'; weightArea.textContent = '還沒有體重紀錄'; return;
+  }
+  const latest = list[list.length - 1];
+  const rev = list.slice().reverse().slice(1);
+  const prev = rev[0];
+  const prevBf = rev.find(x => x.bodyFat != null), prevLean = rev.find(x => x.lean != null);
+  let extra = '';
+  if (latest.bodyFat != null) extra += `<div style="font-size:13px;margin-top:4px;">🔥 體脂 <b>${latest.bodyFat}%</b>${dHtmlBody_(latest.bodyFat, prevBf && prevBf.bodyFat, '%')}</div>`;
+  if (latest.lean != null) extra += `<div style="font-size:13px;margin-top:2px;">💪 淨體重 <b>${latest.lean} kg</b>${dHtmlBody_(latest.lean, prevLean && prevLean.lean, 'kg')}</div>`;
+  const badge = latest.source === 'hc' ? `<span style="font-size:11px;opacity:.7;margin-left:6px;">⚖️ 體脂計</span>` : '';
+  weightArea.className = '';
+  weightArea.innerHTML = `<span class="fit-home-weight-value">${latest.weight} kg</span>${prev ? dHtmlBody_(parseFloat(latest.weight), parseFloat(prev.weight), 'kg') : ''}${badge}<div style="font-size:11.5px;color:var(--ink-soft);margin-top:2px;">${escapeHtml(latest.date)}</div>${extra}`;
+}
+function bodyRangeRows_(days) {
+  const all = weightStatsCache_ || [];
+  if (!days) return all;
+  const d = new Date(); d.setDate(d.getDate() - (days - 1));
+  const since = fmtDate(d);
+  return all.filter(s => s.date >= since);
+}
+function bodySeries_(rows, metric) {
+  // 同一天多筆取最後一筆；沒有該數值的天略過
+  const byDay = {};
+  rows.forEach(r => { const v = r[metric] == null || r[metric] === '' ? null : parseFloat(r[metric]); if (v != null && !isNaN(v)) byDay[r.date] = v; });
+  return Object.keys(byDay).sort().map(k => ({ date: k, v: byDay[k] }));
+}
+function bodyChartSvg_(pts, color, unit) {
+  if (pts.length < 2) return `<div class="empty-state" style="padding:14px 0;">${pts.length ? '這段期間只有 1 筆，再多記幾天就看得到變化' : '這段期間沒有資料'}</div>`;
+  const W = 320, H = 120, pl = 30, pr = 10, pt = 14, pb = 20;
+  const vs = pts.map(p => p.v);
+  let mn = Math.min(...vs), mx = Math.max(...vs);
+  if (mx - mn < 0.4) { const mid = (mx + mn) / 2; mn = mid - 0.2; mx = mid + 0.2; }
+  const t0 = Date.parse(pts[0].date), t1 = Date.parse(pts[pts.length - 1].date);
+  const x = p => pl + (t1 === t0 ? 0 : (Date.parse(p.date) - t0) / (t1 - t0)) * (W - pl - pr);
+  const y = p => pt + (1 - (p.v - mn) / (mx - mn)) * (H - pt - pb);
+  const line = pts.map((p, i) => (i ? 'L' : 'M') + x(p).toFixed(1) + ' ' + y(p).toFixed(1)).join(' ');
+  const dots = pts.map((p, i) => `<circle cx="${x(p).toFixed(1)}" cy="${y(p).toFixed(1)}" r="3" fill="${color}"/>` + (pts.length <= 10 || i === pts.length - 1 ? `<text x="${x(p).toFixed(1)}" y="${(y(p) - 6).toFixed(1)}" font-size="9" text-anchor="middle" fill="var(--ink)">${p.v}</text>` : '')).join('');
+  const sh = s => { const m = s.split('-'); return Number(m[1]) + '/' + Number(m[2]); };
+  return `<svg class="body-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${unit}變化">
+    <line x1="${pl}" y1="${H - pb}" x2="${W - pr}" y2="${H - pb}" stroke="var(--line)"/>
+    <text x="${pl - 4}" y="${pt + 3}" font-size="9" text-anchor="end" fill="var(--ink-soft)">${(Math.round(mx * 10) / 10)}</text>
+    <text x="${pl - 4}" y="${H - pb}" font-size="9" text-anchor="end" fill="var(--ink-soft)">${(Math.round(mn * 10) / 10)}</text>
+    <path d="${line}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>${dots}
+    <text x="${pl}" y="${H - 5}" font-size="9" fill="var(--ink-soft)">${sh(pts[0].date)}</text>
+    <text x="${W - pr}" y="${H - 5}" font-size="9" text-anchor="end" fill="var(--ink-soft)">${sh(pts[pts.length - 1].date)}</text></svg>`;
+}
+function bodySummaryHtml_(rows) {
+  const tiles = Object.keys(BODY_METRICS_).map(m => {
+    const pts = bodySeries_(rows, m); const [label, unit] = BODY_METRICS_[m];
+    if (!pts.length) return `<div class="body-stat"><span>${label}</span><b>—</b><span>無資料</span></div>`;
+    const first = pts[0].v, last = pts[pts.length - 1].v, d = Math.round((last - first) * 10) / 10;
+    const avg = Math.round(pts.reduce((a, p) => a + p.v, 0) / pts.length * 10) / 10;
+    const col = d > 0 ? '#C9705E' : (d < 0 ? '#3D8A5F' : 'var(--ink-soft)');
+    return `<div class="body-stat"><span>${label}</span><b>${last}${unit}</b><span style="color:${col};">${pts.length > 1 ? (d > 0 ? '+' : '') + d + unit : '—'}</span><span style="display:block;">均 ${avg}</span></div>`;
+  }).join('');
+  return `<div class="body-stats-row">${tiles}</div>`;
+}
+function bodyChipsHtml_(cur, opts, fn) {
+  return opts.map(o => `<button class="body-chip${o[0] === cur ? ' active' : ''}" onclick="${fn}(${typeof o[0] === 'string' ? `'${o[0]}'` : o[0]})">${o[1]}</button>`).join('');
+}
+const BODY_RANGES_ = [[7, '7 天'], [30, '30 天'], [90, '90 天'], [0, '全部']];
+function renderBodyTrend_() {
+  const el = document.getElementById('fitBodyTrend'); if (!el) return;
+  if (!(weightStatsCache_ || []).length) { el.innerHTML = ''; return; }
+  const rows = bodyRangeRows_(bodyRange_);
+  const [, unit, color] = BODY_METRICS_[bodyMetric_];
+  el.innerHTML = `<div class="body-chips">${bodyChipsHtml_(bodyRange_, BODY_RANGES_, 'setBodyRange_')}</div>
+    ${bodyChartSvg_(bodySeries_(rows, bodyMetric_), color, BODY_METRICS_[bodyMetric_][0])}
+    <div class="body-chips">${bodyChipsHtml_(bodyMetric_, Object.keys(BODY_METRICS_).map(k => [k, BODY_METRICS_[k][0]]), 'setBodyMetric_')}</div>`;
+}
+function setBodyRange_(d) { bodyRange_ = d; renderBodyTrend_(); if (document.getElementById('fitBodyWrap').style.display !== 'none') renderBodyDetail_(); }
+function setBodyMetric_(m) { bodyMetric_ = m; renderBodyTrend_(); if (document.getElementById('fitBodyWrap').style.display !== 'none') renderBodyDetail_(); }
+function showBodyDetail() {
+  document.getElementById('fitSubHome').style.display = 'none';
+  document.getElementById('fitAdvancedWrap').style.display = 'none';
+  document.getElementById('fitBodyWrap').style.display = 'block';
+  bdListLimit_ = 30;
+  renderBodyDetail_();
+  window.scrollTo(0, 0);
+}
+function renderBodyDetail_() {
+  const rows = bodyRangeRows_(bodyRange_);
+  const [, unit, color] = BODY_METRICS_[bodyMetric_];
+  document.getElementById('bdRangeChips').innerHTML = bodyChipsHtml_(bodyRange_, BODY_RANGES_, 'setBodyRange_');
+  document.getElementById('bdMetricChips').innerHTML = bodyChipsHtml_(bodyMetric_, Object.keys(BODY_METRICS_).map(k => [k, BODY_METRICS_[k][0]]), 'setBodyMetric_');
+  document.getElementById('bdSummary').innerHTML = bodySummaryHtml_(rows);
+  document.getElementById('bdChart').innerHTML = bodyChartSvg_(bodySeries_(rows, bodyMetric_), color, BODY_METRICS_[bodyMetric_][0]);
+  const list = rows.slice().reverse();
+  const listEl = document.getElementById('bdList');
+  if (!list.length) { listEl.innerHTML = '<div class="empty-state" style="padding:10px 0;">這段期間沒有紀錄</div>'; document.getElementById('bdMoreBtn').style.display = 'none'; return; }
+  listEl.innerHTML = list.slice(0, bdListLimit_).map((s, i) => {
+    const prev = list[i + 1];
+    const wd = prev ? dHtmlBody_(parseFloat(s.weight), parseFloat(prev.weight), 'kg') : '';
+    const acts = s.id ? `<span class="row-acts"><button class="row-act" aria-label="修改" onclick="editBodyFromDetail_('${s.id}')">✏️</button><button class="row-act danger" aria-label="刪除" onclick="deleteWeightItem('${s.id}')">🗑️</button></span>` : '';
+    const note = s.note && String(s.note).indexOf('⚖️ 體脂計') !== 0 ? `<div style="font-size:12px;color:var(--ink-soft);margin-top:2px;">📝 ${escapeHtml(s.note)}</div>` : '';
+    return `<div class="body-day"><div class="bd-head"><span>${escapeHtml(s.date)}${s.source === 'hc' ? ' <span class="bd-src">⚖️ 體脂計</span>' : ''}</span>${acts}</div>
+      <div class="bd-vals"><span>⚖️ <b>${s.weight} kg</b>${wd}</span>${s.bodyFat != null ? `<span>🔥 體脂 <b>${s.bodyFat}%</b></span>` : ''}${s.lean != null ? `<span>💪 淨體重 <b>${s.lean} kg</b></span>` : ''}</div>${note}</div>`;
+  }).join('');
+  document.getElementById('bdMoreBtn').style.display = list.length > bdListLimit_ ? 'block' : 'none';
+}
+function bodyDetailMore_() { bdListLimit_ += 30; renderBodyDetail_(); }
+function editBodyFromDetail_(id) { showFitAdvanced('weight'); editWeightItem(id); }
+function renderWeightList_(stats) {
+  const listEl = document.getElementById('weightList');
+  if (!stats.length) { listEl.innerHTML = ''; return; }
+  const recent = stats.slice(-8).reverse();
+  listEl.innerHTML = recent.map((s, i) => {
+    const prev = recent[i + 1];
+    let delta = '';
+    if (prev) {
+      const diff = (parseFloat(s.weight) - parseFloat(prev.weight)).toFixed(1);
+      if (diff != 0) delta = `<span class="weight-delta ${diff > 0 ? 'up' : 'down'}">${diff > 0 ? '+' : ''}${diff}</span>`;
+    }
+    const acts = s.id
+      ? `<span class="row-acts"><button class="row-act" aria-label="修改" onclick="editWeightItem('${s.id}')">✏️</button><button class="row-act danger" aria-label="刪除" onclick="deleteWeightItem('${s.id}')">🗑️</button></span>`
+      : '';
+    const parts = [];
+    if (s.bodyFat != null) parts.push(`體脂 ${s.bodyFat}%`);
+    if (s.lean != null) parts.push(`淨體重 ${s.lean}kg`);
+    const comp = parts.length ? `<div style="width:100%;font-size:12px;opacity:.7;margin-top:2px;">${s.source === 'hc' ? '⚖️ ' : ''}${parts.join('｜')}</div>` : '';
+    return `<div class="weight-list-item"><span>${escapeHtml(s.date)}</span><span><span class="w-val">${s.weight} kg</span>${delta}${acts}</span>${comp}</div>`;
+  }).join('');
 }
 function editWeightItem(id) {
   const s = weightStatsCache_.find(x => x.id === id);
@@ -7923,19 +8087,7 @@ function jumpFitWeek_(ds) {
   loadFitWeekLog();
 }
 function loadExerciseVideos() { return loadFitWeekLog(); } // 舊呼叫點沿用，改成刷新本週總覽
-async function loadFitWeekLog() {
-  const mySeq = ++fitWeekLogSeq_;
-  try {
-    const res = await fetch(`${CONFIG.GAS_URL}?action=getWeekExerciseLog${fitWeekAnchor_ ? '&date=' + fitWeekAnchor_ : ''}`, { cache: 'no-store' });
-    const data = await res.json();
-    if (mySeq !== fitWeekLogSeq_) return; // 有更新的請求，丟掉這份舊結果
-    if (!data || !Array.isArray(data.items)) throw new Error('bad');
-    renderFitWeekLog_(data);
-  } catch (err) {
-    const area = document.getElementById('fitWeekLog');
-    if (area && !area.querySelector('.gym-log-item')) area.innerHTML = '<div class="empty-state" style="padding:10px 0;">暫時讀不到本週紀錄（記得更新 Apps Script 並重新部署）</div>';
-  }
-}
+function loadFitWeekLog() { return loadFitHome(); }
 function fitWeekDateLabel_(ds) {
   const m = String(ds || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
   if (!m) return ds || '';
@@ -8135,29 +8287,7 @@ async function submitWeight(src) {
     btn.textContent = (!isHome && editingWeightId) ? '更新' : originalText;
   }
 }
-async function loadWeekProgress() {
-  loadFitWeekLog();
-  try {
-    const res = await fetch(`${CONFIG.GAS_URL}?action=getWeekProgress`, { cache: 'no-store' });
-    const p = await res.json();
-    const circle = document.getElementById('progressCircle');
-    const circumference = 188.5;
-    if (p.target) {
-      const ratio = Math.min(p.daysThisWeek / p.target, 1);
-      circle.setAttribute('stroke-dashoffset', circumference - ratio * circumference);
-      document.getElementById('progressPct').textContent = p.daysThisWeek + '/' + p.target;
-      document.getElementById('progressText').innerHTML = `本週已經運動 <b>${p.daysThisWeek}</b> 天，目標是每週 <b>${p.target}</b> 天，加油！💪`;
-      if (p.daysThisWeek >= p.target && celebratedWeekGoalDate !== p.weekStart) {
-        celebratedWeekGoalDate = p.weekStart;
-        celebrate('這週的運動目標達成了！', '🎯');
-      }
-    } else {
-      circle.setAttribute('stroke-dashoffset', circumference);
-      document.getElementById('progressPct').textContent = p.daysThisWeek;
-      document.getElementById('progressText').textContent = '本週已記錄 ' + p.daysThisWeek + ' 天運動，設定目標讓進度更清楚吧';
-    }
-  } catch (err) {}
-}
+function loadWeekProgress() { return loadFitHome(); }
 async function submitFitnessProfile() {
   const btn = document.getElementById('fitSubmitBtn');
   btn.disabled = true; btn.textContent = '為你設計中…';
