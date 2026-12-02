@@ -5901,16 +5901,23 @@ function renderBodyHome_(list) {
     area.innerHTML = '<div class="bw-empty"><b>還沒有體重紀錄</b>在下方輸入第一筆，或用體脂計自動同步</div>';
     return;
   }
-  const latest = list[list.length - 1];
-  const rev = list.slice().reverse().slice(1);
+  // 主要顯示「體脂計」的最新一筆；沒有體脂計資料時才退回最新的手動記錄
+  const hcList = list.filter(x => x.source === 'hc');
+  const useHc = hcList.length > 0;
+  const base = useHc ? hcList : list;
+  const latest = base[base.length - 1];
+  const rev = base.slice().reverse().slice(1);
   const prev = rev[0];
+  const newest = list[list.length - 1];
+  const manualNote = (useHc && newest && newest.source !== 'hc' && newest.date >= latest.date)
+    ? `<div class="bw-meta" style="margin-top:6px;">✍️ 另有手動記錄 <b>${fmt2_(newest.weight)} kg</b>（${escapeHtml(newest.date)}），未計入上面的體脂計數據</div>` : '';
   let pill = '';
   if (prev) {
     const d = Math.round((parseFloat(latest.weight) - parseFloat(prev.weight)) * 100) / 100;
-    if (d !== 0) pill = `<span class="bw-pill ${bwDeltaCls_(d)}" title="和上一筆（${escapeHtml(prev.date)}）比較">${d > 0 ? '▲ +' : '▼ '}${d.toFixed(2)}</span>`;
+    if (d !== 0) pill = `<span class="bw-pill ${bwDeltaCls_(d)}" title="和上一次${useHc ? '體脂計量測' : '記錄'}（${escapeHtml(prev.date)}）比較">${d > 0 ? '▲ +' : '▼ '}${d.toFixed(2)}</span>`;
   }
   const rel = bwRelDay_(latest.date);
-  const badge = latest.source === 'hc' ? ' ・ ⚖️ 體脂計自動同步' : '';
+  const badge = latest.source === 'hc' ? ' ・ ⚖️ 體脂計' : ' ・ ✍️ 手動記錄';
   const tile = (icon, label, val, unit, pv, dec) => {
     let dl = '';
     if (pv != null) {
@@ -5928,7 +5935,7 @@ function renderBodyHome_(list) {
   area.innerHTML = `<div class="bw-hero">
       <div class="bw-main"><span class="bw-num">${fmt2_(latest.weight)}</span><span class="bw-unit">kg</span>${pill}</div>
       <div class="bw-meta">${rel ? rel + ' ・ ' : ''}${escapeHtml(latest.date)}${badge}</div>
-    </div>${tiles.length ? `<div class="bw-tiles">${tiles.join('')}</div>` : ''}`;
+    </div>${tiles.length ? `<div class="bw-tiles">${tiles.join('')}</div>` : ''}${manualNote}`;
 }
 
 /* ---- 運動頁首頁：分頁（記錄運動／本週紀錄／體重／設定）---- */
@@ -6009,7 +6016,14 @@ function bodyRangeRows_(days) {
 function bodySeries_(rows, metric) {
   // 同一天多筆取最後一筆；沒有該數值的天略過
   const byDay = {};
-  rows.forEach(r => { const v = r[metric] == null || r[metric] === '' ? null : parseFloat(r[metric]); if (v != null && !isNaN(v)) byDay[r.date] = v; });
+  const fromHc = {};
+  rows.forEach(r => {
+    const v = r[metric] == null || r[metric] === '' ? null : parseFloat(r[metric]);
+    if (v == null || isNaN(v)) return;
+    const hc = r.source === 'hc';
+    if (fromHc[r.date] && !hc) return; // 當天已有體脂計數值，手動記錄不覆蓋
+    byDay[r.date] = v; fromHc[r.date] = hc;
+  });
   return Object.keys(byDay).sort().map(k => ({ date: k, v: byDay[k] }));
 }
 function bodyChartSvg_(pts, color, unit, dec) {
