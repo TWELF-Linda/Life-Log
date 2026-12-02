@@ -999,6 +999,46 @@
   .body-day .bd-vals{display:flex;gap:12px;flex-wrap:wrap;margin-top:3px;font-size:13px;color:var(--ink);}
   .body-day .bd-vals b{font-weight:700;}
   .body-day .bd-src{font-size:11px;opacity:.7;}
+
+
+  /* ---- 運動頁：分頁切換 ---- */
+  .fit-seg{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--input-bg);border-radius:14px;padding:4px;margin:2px 0 12px;}
+  .fit-seg button{border:none;background:transparent;color:var(--ink-soft);font-family:inherit;font-size:12.5px;font-weight:700;
+    border-radius:11px;padding:7px 2px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:1px;min-height:44px;}
+  .fit-seg button span{font-size:16px;line-height:1.1;}
+  .fit-seg button.active{background:var(--card);color:var(--accent-dark);box-shadow:0 1px 4px rgba(0,0,0,.08);}
+  /* ---- 體重卡（重新設計）---- */
+  .bw-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:2px;}
+  .bw-head .field-label{margin:0;}
+  .bw-refresh{display:inline-flex;align-items:center;gap:5px;border:1.5px solid var(--line);background:var(--input-bg);color:var(--accent-dark);
+    border-radius:999px;padding:5px 12px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;min-height:32px;flex:none;}
+  .bw-refresh:disabled{opacity:.65;cursor:default;}
+  .bw-refresh .bw-ico{display:inline-block;line-height:1;}
+  .bw-refresh.loading .bw-ico{animation:bwSpin .8s linear infinite;}
+  @keyframes bwSpin{to{transform:rotate(360deg);}}
+  .bw-sync{font-size:11.5px;color:var(--ink-soft);margin:0 0 10px;min-height:16px;}
+  .bw-sync.err{color:#C9705E;cursor:pointer;text-decoration:underline;}
+  .bw-hero{margin:4px 0 10px;}
+  .bw-main{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;}
+  .bw-num{font-family:'Chiron GoRound TC';font-size:38px;font-weight:800;color:var(--ink);line-height:1.1;letter-spacing:.5px;}
+  .bw-unit{font-size:14px;font-weight:700;color:var(--ink-soft);}
+  .bw-pill{font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;margin-left:4px;}
+  .bw-pill.up{background:rgba(201,112,94,.14);color:#C9705E;}
+  .bw-pill.down{background:rgba(61,138,95,.14);color:#3D8A5F;}
+  .bw-meta{font-size:12px;color:var(--ink-soft);margin-top:3px;}
+  .bw-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:8px;margin:6px 0 4px;}
+  .bw-tile{background:var(--input-bg);border-radius:12px;padding:8px 10px;min-width:0;}
+  .bw-tile .bt-label{font-size:11.5px;color:var(--ink-soft);white-space:nowrap;}
+  .bw-tile .bt-val{font-size:16px;font-weight:800;color:var(--ink);margin-top:1px;white-space:nowrap;}
+  .bw-tile .bt-val small{font-size:11px;font-weight:600;color:var(--ink-soft);margin-left:2px;}
+  .bw-tile .bt-delta{font-size:11px;font-weight:700;margin-top:1px;}
+  .bw-tile .bt-delta.up{color:#C9705E;}
+  .bw-tile .bt-delta.down{color:#3D8A5F;}
+  .bw-empty{text-align:center;padding:14px 0 6px;color:var(--ink-soft);font-size:13px;line-height:1.7;}
+  .bw-empty b{display:block;font-size:15px;color:var(--ink);margin-bottom:2px;}
+  .bw-divider{border-top:1px dashed var(--line);margin:14px 0 10px;}
+  .bw-log-title{font-size:13px;font-weight:700;color:var(--ink);margin-bottom:8px;}
+  .bw-stat-cap{font-size:11.5px;color:var(--ink-soft);margin:10px 2px 2px;}
   .weight-delta{font-size:11.5px;margin-left:6px;}
   .weight-delta.down{color:#3E8C5B;}
   .weight-delta.up{color:var(--accent-dark);}
@@ -1951,7 +1991,18 @@
         <div class="simple-progress-bar"><div class="simple-progress-fill" id="fitHomeProgressFill" style="width:0%;"></div></div>
         <button class="submit-btn" style="width:100%;margin-top:12px;" onclick="showFitAdvanced('gym')">開始今天訓練</button>
       </div>
-      <div class="card">
+      <div class="fit-seg" role="tablist" id="fitHomeTabs">
+        <button type="button" role="tab" data-t="rec" class="active" onclick="switchFitHomeTab_('rec')"><span>➕</span>記錄運動</button>
+        <button type="button" role="tab" data-t="week" onclick="switchFitHomeTab_('week')"><span>📅</span>本週紀錄</button>
+        <button type="button" role="tab" data-t="body" onclick="switchFitHomeTab_('body')"><span>⚖️</span>體重</button>
+        <button type="button" role="tab" data-t="set" onclick="switchFitHomeTab_('set')"><span>⚙️</span>設定</button>
+      </div>
+      <div class="fit-panel" id="fitPanelRec">
+        <div class="body-chips" style="margin:0 0 8px;">
+          <button type="button" class="body-chip active" id="fitRecChipManual" onclick="switchFitRecMode_('manual')">⌚ 手動記錄</button>
+          <button type="button" class="body-chip" id="fitRecChipVideo" onclick="switchFitRecMode_('video')">🎬 跟練影片</button>
+        </div>
+      <div class="card" id="fitQuickCard">
         <div class="field-label" style="margin-top:0;">⌚ 快速記錄運動</div>
         <div style="font-size:12px;color:var(--ink-soft);margin-bottom:10px;">戴 Apple Watch 運動完，照手錶上的數字填進來，會算進連續運動天數</div>
         <div class="gym-form">
@@ -1973,6 +2024,66 @@
           <button class="submit-btn" id="workoutManualBtn" style="width:100%;margin-top:8px;" onclick="submitManualWorkout()">＋ 加入運動紀錄</button>
         </div>
       </div>
+      <div class="card" id="fitVideoCard" style="display:none;">
+        <div class="field-label" style="margin-top:0;">🎬 居家跟練影片</div>
+        <div style="font-size:12px;color:var(--ink-soft);margin-bottom:10px;">貼上 YouTube 網址，自動抓影片名稱，加入上面所選日期的運動紀錄</div>
+        <div class="gym-form">
+          <div class="record-date-row" data-picker="exerciseVideo">
+            <div class="opt-chip" data-days-ago="0">今天</div>
+            <div class="opt-chip" data-days-ago="1">昨天</div>
+            <div class="opt-chip" data-days-ago="2">前天</div>
+            <input type="date" aria-label="跟練影片記錄日期" onclick="openNativeDatePicker(this)">
+          </div>
+          <input type="text" id="exerciseVideoUrlInput" placeholder="貼上 YouTube 影片網址" inputmode="url">
+          <div style="font-size:12px;color:var(--ink-soft);margin:2px 0 6px;">⌚ Apple Watch 數據（選填，照手錶上的數字填）</div>
+          <input type="number" id="exerciseVideoMin" placeholder="時長（分鐘，選填）" inputmode="numeric" min="1" max="600">
+          <input type="number" id="exerciseVideoKcal" placeholder="消耗大卡（選填）" inputmode="numeric" min="0" max="5000">
+          <input type="number" id="exerciseVideoKm" placeholder="距離（公里，選填）" inputmode="decimal" step="0.01" min="0" max="500">
+          <button class="submit-btn" id="exerciseVideoSubmitBtn" style="width:100%;margin-top:8px;" onclick="submitExerciseVideo()">＋ 抓取名稱並加入紀錄</button>
+        </div>
+      </div>
+      </div>
+      <div class="fit-panel" id="fitPanelWeek" style="display:none;">
+      <div class="card">
+        <div class="field-label" style="margin-top:0;">📅 運動紀錄</div>
+        <div style="display:flex;align-items:center;gap:8px;margin:4px 0 6px;">
+          <button class="fit-week-nav" id="fitWeekPrev" aria-label="上一週" onclick="shiftFitWeek_(-1)">‹</button>
+          <div id="fitWeekRange" style="flex:1;text-align:center;font-size:13.5px;font-weight:700;color:var(--ink);">本週</div>
+          <button class="fit-week-nav" id="fitWeekNext" aria-label="下一週" onclick="shiftFitWeek_(1)" disabled>›</button>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:4px;">
+          <button class="today-btn" id="fitWeekToday" onclick="jumpFitWeek_(null)" style="display:none;">回到本週</button>
+          <input type="date" id="fitWeekPick" aria-label="跳到指定日期所在的那一週" onclick="openNativeDatePicker(this)" onchange="jumpFitWeek_(this.value)" style="background:var(--input-bg);border:1.5px solid var(--line);border-radius:10px;padding:5px 8px;font-size:12px;color:var(--ink);font-family:inherit;">
+        </div>
+        <div id="fitWeekSummary" style="font-size:12px;color:var(--ink-soft);text-align:center;margin-bottom:6px;"></div>
+        <div id="fitWeekLog"><div class="empty-state" style="padding:10px 0;">載入中…</div></div>
+      </div>
+      </div>
+      <div class="fit-panel" id="fitPanelBody" style="display:none;">
+      <div class="card" id="fitHomeWeightCard">
+        <div class="bw-head">
+          <div class="field-label">⚖️ 體重與身體數據</div>
+          <button type="button" class="bw-refresh" aria-label="重新整理體重資料" onclick="refreshBodyStats_()"><span class="bw-ico">🔄</span><span class="bw-label">更新</span></button>
+        </div>
+        <div class="bw-sync js-body-sync" onclick="if(this.classList.contains('err'))refreshBodyStats_()"></div>
+        <div id="fitHomeWeight"><div class="bw-empty">載入中…</div></div>
+        <div id="fitBodyTrend"></div>
+        <div class="advanced-link" style="margin-top:8px;" onclick="showBodyDetail()">📋 看全部記錄、修改或刪除 →</div>
+        <div class="bw-divider"></div>
+        <div class="bw-log-title">＋ 記錄體重</div>
+        <div class="record-date-row" data-picker="weightHome">
+          <div class="opt-chip" data-days-ago="0">今天</div>
+          <div class="opt-chip" data-days-ago="1">昨天</div>
+          <div class="opt-chip" data-days-ago="2">前天</div>
+          <input type="date" aria-label="體重記錄日期" onclick="openNativeDatePicker(this)">
+        </div>
+        <div class="weight-row" style="margin-top:8px;">
+          <input type="number" step="0.01" id="weightHomeInput" inputmode="decimal" placeholder="體重 (kg)" onkeydown="if(event.key==='Enter')submitWeight('home')">
+          <button class="submit-btn" id="weightHomeSubmitBtn" onclick="submitWeight('home')">記錄</button>
+        </div>
+      </div>
+      </div>
+      <div class="fit-panel" id="fitPanelSet" style="display:none;">
       <div class="card" id="watchSyncCard">
         <div class="field-label" style="margin-top:0;display:flex;justify-content:space-between;align-items:center;cursor:pointer;" onclick="toggleWatchSync()"><span>⚡ Apple Watch 自動記錄</span><span id="watchSyncArrow">▾</span></div>
         <div id="watchSyncStatus" class="gym-hint" style="margin-top:6px;">讀取中…</div>
@@ -1999,61 +2110,18 @@
           <div class="watch-note">想先測試：在捷徑裡手動按一次播放，再回來看上面的「上次同步」。若某次漏了，隔天任何一次運動結束都會一起補上。</div>
         </div>
       </div>
-      <div class="card">
-        <div class="field-label" style="margin-top:0;">🎬 居家跟練影片</div>
-        <div style="font-size:12px;color:var(--ink-soft);margin-bottom:10px;">貼上 YouTube 網址，自動抓影片名稱，加入上面所選日期的運動紀錄</div>
-        <div class="gym-form">
-          <div class="record-date-row" data-picker="exerciseVideo">
-            <div class="opt-chip" data-days-ago="0">今天</div>
-            <div class="opt-chip" data-days-ago="1">昨天</div>
-            <div class="opt-chip" data-days-ago="2">前天</div>
-            <input type="date" aria-label="跟練影片記錄日期" onclick="openNativeDatePicker(this)">
-          </div>
-          <input type="text" id="exerciseVideoUrlInput" placeholder="貼上 YouTube 影片網址" inputmode="url">
-          <div style="font-size:12px;color:var(--ink-soft);margin:2px 0 6px;">⌚ Apple Watch 數據（選填，照手錶上的數字填）</div>
-          <input type="number" id="exerciseVideoMin" placeholder="時長（分鐘，選填）" inputmode="numeric" min="1" max="600">
-          <input type="number" id="exerciseVideoKcal" placeholder="消耗大卡（選填）" inputmode="numeric" min="0" max="5000">
-          <input type="number" id="exerciseVideoKm" placeholder="距離（公里，選填）" inputmode="decimal" step="0.01" min="0" max="500">
-          <button class="submit-btn" id="exerciseVideoSubmitBtn" style="width:100%;margin-top:8px;" onclick="submitExerciseVideo()">＋ 抓取名稱並加入紀錄</button>
-        </div>
-      </div>
-      <div class="card">
-        <div class="field-label" style="margin-top:0;">📅 運動紀錄</div>
-        <div style="display:flex;align-items:center;gap:8px;margin:4px 0 6px;">
-          <button class="fit-week-nav" id="fitWeekPrev" aria-label="上一週" onclick="shiftFitWeek_(-1)">‹</button>
-          <div id="fitWeekRange" style="flex:1;text-align:center;font-size:13.5px;font-weight:700;color:var(--ink);">本週</div>
-          <button class="fit-week-nav" id="fitWeekNext" aria-label="下一週" onclick="shiftFitWeek_(1)" disabled>›</button>
-        </div>
-        <div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:4px;">
-          <button class="today-btn" id="fitWeekToday" onclick="jumpFitWeek_(null)" style="display:none;">回到本週</button>
-          <input type="date" id="fitWeekPick" aria-label="跳到指定日期所在的那一週" onclick="openNativeDatePicker(this)" onchange="jumpFitWeek_(this.value)" style="background:var(--input-bg);border:1.5px solid var(--line);border-radius:10px;padding:5px 8px;font-size:12px;color:var(--ink);font-family:inherit;">
-        </div>
-        <div id="fitWeekSummary" style="font-size:12px;color:var(--ink-soft);text-align:center;margin-bottom:6px;"></div>
-        <div id="fitWeekLog"><div class="empty-state" style="padding:10px 0;">載入中…</div></div>
-      </div>
-      <div class="card" id="fitHomeWeightCard">
-        <div class="field-label" style="margin-top:0;">⚖️ 記錄體重</div>
-        <div id="fitHomeWeight" class="empty-state" style="padding:6px 0;">還沒有體重紀錄</div>
-        <div id="fitBodyTrend"></div>
-        <div class="advanced-link" style="margin-top:8px;" onclick="showBodyDetail()">📋 詳細記錄與變化 →</div>
-        <div class="record-date-row" data-picker="weightHome" style="margin-top:10px;">
-          <div class="opt-chip" data-days-ago="0">今天</div>
-          <div class="opt-chip" data-days-ago="1">昨天</div>
-          <div class="opt-chip" data-days-ago="2">前天</div>
-          <input type="date" aria-label="體重記錄日期" onclick="openNativeDatePicker(this)">
-        </div>
-        <div class="weight-row" style="margin-top:8px;">
-          <input type="number" step="0.01" id="weightHomeInput" inputmode="decimal" placeholder="體重 (kg)" onkeydown="if(event.key==='Enter')submitWeight('home')">
-          <button class="submit-btn" id="weightHomeSubmitBtn" onclick="submitWeight('home')">記錄</button>
-        </div>
-      </div>
       <div class="advanced-link" onclick="showFitAdvanced('goal')">⚙️ 訓練設定（部位／器械／目標／趨勢…）→</div>
+      </div>
     </div>
 
     <div id="fitBodyWrap" style="display:none;">
       <div class="advanced-back" onclick="showFitHome()">← 今天運動</div>
       <div class="card">
-        <div class="field-label" style="margin-top:0;">📊 身體數據變化</div>
+        <div class="bw-head">
+          <div class="field-label">📊 身體數據變化</div>
+          <button type="button" class="bw-refresh" aria-label="重新整理體重資料" onclick="refreshBodyStats_()"><span class="bw-ico">🔄</span><span class="bw-label">更新</span></button>
+        </div>
+        <div class="bw-sync js-body-sync" onclick="if(this.classList.contains('err'))refreshBodyStats_()"></div>
         <div class="body-chips" id="bdRangeChips"></div>
         <div id="bdSummary"></div>
         <div class="body-chips" id="bdMetricChips"></div>
@@ -3432,7 +3500,7 @@ function reloadCurrentTab() {
   if (!active) return;
   const id = active.id;
   if (id === 'page-log') refresh();
-  else if (id === 'page-fit') loadFitnessPage();
+  else if (id === 'page-fit') { loadFitnessPage(); refreshBodyStats_(true); }
   else if (id === 'page-tickets') loadTicketWall();
   else if (id === 'page-photos') loadPhotoWall();
   else if (id === 'page-stats') loadStatsPage();
@@ -3865,6 +3933,7 @@ async function runFitBundle_() {
     if (b && !b.error) {
       if (mySeq === fitWeekLogSeq_ && !fitBundleDirty_) applyFitBundle_(b, false);
       else { const copy = Object.assign({}, b); delete copy.weekLog; applyFitBundle_(copy, false); }
+      if (Array.isArray(b.bodyStats)) markBodySynced_();
       if (!fitWeekAnchor_) { try { localStorage.setItem(FIT_BUNDLE_LS, JSON.stringify({ week: b.week, bodyStats: b.bodyStats })); } catch (e) {} }
     } else throw new Error('bad');
   } catch (err) {
@@ -5739,6 +5808,7 @@ async function loadFitnessPage() {
   document.getElementById('fitBodyWrap').style.display = 'none';
   document.getElementById('fitSubHome').style.display = 'block';
   renderFitForm();
+  try { switchFitHomeTab_(localStorage.getItem(FIT_TAB_LS) || 'rec'); } catch (e) { switchFitHomeTab_('rec'); }
   // 先用上次的快取秒開，再用一次請求更新
   try {
     const cached = JSON.parse(localStorage.getItem(FIT_BUNDLE_LS) || 'null');
@@ -5812,27 +5882,123 @@ function applyBodyStats_(stats) {
   renderWeightList_(stats);
   if (document.getElementById('fitBodyWrap').style.display !== 'none') renderBodyDetail_();
 }
+function bwRelDay_(dateStr) {
+  const p = String(dateStr).split('-').map(Number);
+  if (p.length < 3 || p.some(isNaN)) return '';
+  const t = new Date(); const today = new Date(t.getFullYear(), t.getMonth(), t.getDate());
+  const diff = Math.round((today - new Date(p[0], p[1] - 1, p[2])) / 86400000);
+  if (diff === 0) return '今天';
+  if (diff === 1) return '昨天';
+  if (diff > 1 && diff < 60) return diff + ' 天前';
+  return '';
+}
+function bwDeltaCls_(d) { return d > 0 ? 'up' : 'down'; }
 function renderBodyHome_(list) {
-  const weightArea = document.getElementById('fitHomeWeight');
+  const area = document.getElementById('fitHomeWeight');
+  if (!area) return;
   if (!list.length) {
-    weightArea.className = 'empty-state'; weightArea.style.padding = '6px 0'; weightArea.textContent = '還沒有體重紀錄'; return;
+    area.className = '';
+    area.innerHTML = '<div class="bw-empty"><b>還沒有體重紀錄</b>在下方輸入第一筆，或用體脂計自動同步</div>';
+    return;
   }
   const latest = list[list.length - 1];
   const rev = list.slice().reverse().slice(1);
   const prev = rev[0];
-  const prevBf = rev.find(x => x.bodyFat != null), prevLean = rev.find(x => x.lean != null);
-  let extra = '';
-  if (latest.bodyFat != null) extra += `<div style="font-size:13px;margin-top:4px;">🔥 體脂 <b>${fmt2_(latest.bodyFat)}%</b>${dHtmlBody_(latest.bodyFat, prevBf && prevBf.bodyFat, '%')}</div>`;
-  if (latest.lean != null) extra += `<div style="font-size:13px;margin-top:2px;">💪 淨體重 <b>${fmt2_(latest.lean)} kg</b>${dHtmlBody_(latest.lean, prevLean && prevLean.lean, 'kg')}</div>`;
-  BODY_NEW_FIELDS_.forEach(([f, ic, lb, un, dec]) => {
-    if (latest[f] == null) return;
-    const pv = rev.find(x => x[f] != null);
-    extra += `<div style="font-size:13px;margin-top:2px;">${ic} ${lb} <b>${fmtDec_(latest[f], dec)}${un}</b>${dHtmlBody_(latest[f], pv && pv[f], un.trim(), dec)}</div>`;
-  });
-  const badge = latest.source === 'hc' ? `<span style="font-size:11px;opacity:.7;margin-left:6px;">⚖️ 體脂計</span>` : '';
-  weightArea.className = '';
-  weightArea.innerHTML = `<span class="fit-home-weight-value">${fmt2_(latest.weight)} kg</span>${prev ? dHtmlBody_(parseFloat(latest.weight), parseFloat(prev.weight), 'kg') : ''}${badge}<div style="font-size:11.5px;color:var(--ink-soft);margin-top:2px;">${escapeHtml(latest.date)}</div>${extra}`;
+  let pill = '';
+  if (prev) {
+    const d = Math.round((parseFloat(latest.weight) - parseFloat(prev.weight)) * 100) / 100;
+    if (d !== 0) pill = `<span class="bw-pill ${bwDeltaCls_(d)}" title="和上一筆（${escapeHtml(prev.date)}）比較">${d > 0 ? '▲ +' : '▼ '}${d.toFixed(2)}</span>`;
+  }
+  const rel = bwRelDay_(latest.date);
+  const badge = latest.source === 'hc' ? ' ・ ⚖️ 體脂計自動同步' : '';
+  const tile = (icon, label, val, unit, pv, dec) => {
+    let dl = '';
+    if (pv != null) {
+      const d = Math.round((parseFloat(val) - parseFloat(pv)) * Math.pow(10, dec)) / Math.pow(10, dec);
+      if (d !== 0) dl = `<div class="bt-delta ${bwDeltaCls_(d)}">${d > 0 ? '+' : ''}${d.toFixed(dec)}</div>`;
+    }
+    return `<div class="bw-tile"><div class="bt-label">${icon} ${label}</div><div class="bt-val">${fmtDec_(val, dec)}<small>${unit}</small></div>${dl}</div>`;
+  };
+  const tiles = [];
+  const prevOf = f => { const r = rev.find(x => x[f] != null); return r ? r[f] : null; };
+  if (latest.bodyFat != null) tiles.push(tile('🔥', '體脂', latest.bodyFat, '%', prevOf('bodyFat'), 2));
+  if (latest.lean != null) tiles.push(tile('💪', '淨體重', latest.lean, 'kg', prevOf('lean'), 2));
+  BODY_NEW_FIELDS_.forEach(([f, ic, lb, un, dec]) => { if (latest[f] != null) tiles.push(tile(ic, lb, latest[f], un.trim(), prevOf(f), dec)); });
+  area.className = '';
+  area.innerHTML = `<div class="bw-hero">
+      <div class="bw-main"><span class="bw-num">${fmt2_(latest.weight)}</span><span class="bw-unit">kg</span>${pill}</div>
+      <div class="bw-meta">${rel ? rel + ' ・ ' : ''}${escapeHtml(latest.date)}${badge}</div>
+    </div>${tiles.length ? `<div class="bw-tiles">${tiles.join('')}</div>` : ''}`;
 }
+
+/* ---- 運動頁首頁：分頁（記錄運動／本週紀錄／體重／設定）---- */
+const FIT_TAB_LS = 'lifelog_fit_home_tab';
+function switchFitHomeTab_(t) {
+  if (!['rec', 'week', 'body', 'set'].includes(t)) t = 'rec';
+  const map = { rec: 'fitPanelRec', week: 'fitPanelWeek', body: 'fitPanelBody', set: 'fitPanelSet' };
+  Object.keys(map).forEach(k => { const el = document.getElementById(map[k]); if (el) el.style.display = k === t ? 'block' : 'none'; });
+  document.querySelectorAll('#fitHomeTabs button').forEach(b => {
+    const on = b.dataset.t === t; b.classList.toggle('active', on); b.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+  try { localStorage.setItem(FIT_TAB_LS, t); } catch (e) {}
+  // 切到體重分頁時，若超過 1 分鐘沒更新就順手在背景撈一次
+  if (t === 'body' && Date.now() - bodyLastSyncAt_ > 60000) refreshBodyStats_(true);
+}
+function switchFitRecMode_(m) {
+  const manual = m !== 'video';
+  document.getElementById('fitQuickCard').style.display = manual ? 'block' : 'none';
+  document.getElementById('fitVideoCard').style.display = manual ? 'none' : 'block';
+  document.getElementById('fitRecChipManual').classList.toggle('active', manual);
+  document.getElementById('fitRecChipVideo').classList.toggle('active', !manual);
+}
+/* ---- 體重資料「重新整理」：略過後端快取，重新向試算表撈一次 ---- */
+let bodyLastSyncAt_ = 0, bodyRefreshBusy_ = false, bodySyncErr_ = false;
+function bodySig_(list) {
+  const l = (list || []); const x = l[l.length - 1];
+  return l.length + '|' + (x ? [x.id, x.date, x.weight, x.bodyFat, x.lean, x.bone, x.water, x.bmr].join(',') : '');
+}
+function updateBodySyncHint_() {
+  document.querySelectorAll('.js-body-sync').forEach(el => {
+    if (bodyRefreshBusy_) { el.classList.remove('err'); el.textContent = '更新中…'; return; }
+    if (bodySyncErr_) { el.classList.add('err'); el.textContent = '更新失敗，點這裡再試一次'; return; }
+    el.classList.remove('err');
+    if (!bodyLastSyncAt_) { el.textContent = ''; return; }
+    const d = new Date(bodyLastSyncAt_);
+    el.textContent = '最後更新 ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + '・手機剛量完體重？按右上角「更新」';
+  });
+}
+function markBodySynced_() { bodyLastSyncAt_ = Date.now(); bodySyncErr_ = false; updateBodySyncHint_(); }
+async function refreshBodyStats_(silent) {
+  if (bodyRefreshBusy_) return;
+  silent = silent === true;
+  bodyRefreshBusy_ = true;
+  const btns = document.querySelectorAll('.bw-refresh');
+  btns.forEach(b => { b.disabled = true; b.classList.add('loading'); const l = b.querySelector('.bw-label'); if (l) l.textContent = '更新中'; });
+  updateBodySyncHint_();
+  const before = bodySig_(weightStatsCache_);
+  try {
+    const res = await fetch(`${CONFIG.GAS_URL}?action=getBodyStats&fresh=1`, { cache: 'no-store' });
+    const list = await res.json();
+    if (!Array.isArray(list)) throw new Error(list && list.error === 'AUTH_REQUIRED' ? '登入已過期，請重新整理頁面重新登入' : ((list && list.error) || '讀取失敗'));
+    bodyFullLoaded_ = true;
+    applyBodyStats_(list);
+    bodySyncErr_ = false; bodyLastSyncAt_ = Date.now();
+    if (!silent) showToast(bodySig_(list) !== before ? '已更新，有新的體重資料 ⚖️' : '已經是最新的 ✓');
+  } catch (err) {
+    bodySyncErr_ = true;
+    if (!silent) showToast('更新失敗：' + (err && err.message ? err.message : '網路異常'), 3200);
+  } finally {
+    bodyRefreshBusy_ = false;
+    btns.forEach(b => { b.disabled = false; b.classList.remove('loading'); const l = b.querySelector('.bw-label'); if (l) l.textContent = '更新'; });
+    updateBodySyncHint_();
+  }
+}
+// 切回這個分頁／App 從背景回來時，如果超過 1 分鐘沒更新，就在背景自動撈一次（不打擾使用者）
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return;
+  const pg = document.getElementById('page-fit');
+  if (pg && pg.classList.contains('active') && Date.now() - bodyLastSyncAt_ > 60000) refreshBodyStats_(true);
+});
 function bodyRangeRows_(days) {
   const all = weightStatsCache_ || [];
   if (!days) return all;
@@ -5874,9 +6040,9 @@ function bodySummaryHtml_(rows) {
     const first = pts[0].v, last = pts[pts.length - 1].v, d = Math.round((last - first) * 100) / 100;
     const avg = pts.reduce((a, p) => a + p.v, 0) / pts.length;
     const col = d > 0 ? '#C9705E' : (d < 0 ? '#3D8A5F' : 'var(--ink-soft)');
-    return `<div class="body-stat"><span>${label}</span><b>${last.toFixed(dec)}${unit}</b><span style="color:${col};">${pts.length > 1 ? (d > 0 ? '+' : '') + d.toFixed(dec) + unit : '—'}</span><span style="display:block;">均 ${avg.toFixed(dec)}</span></div>`;
+    return `<div class="body-stat"><span>${label}</span><b>${last.toFixed(dec)}${unit}</b><span style="color:${col};">${pts.length > 1 ? '變化 ' + (d > 0 ? '+' : '') + d.toFixed(dec) + unit : '只有 1 筆'}</span><span style="display:block;">平均 ${avg.toFixed(dec)}</span></div>`;
   }).join('');
-  return `<div class="body-stats-row">${tiles}</div>`;
+  return `<div class="bw-stat-cap">所選期間的最新值、起訖變化與平均</div><div class="body-stats-row">${tiles}</div>`;
 }
 function bodyChipsHtml_(cur, opts, fn) {
   return opts.map(o => `<button class="body-chip${o[0] === cur ? ' active' : ''}" onclick="${fn}(${typeof o[0] === 'string' ? `'${o[0]}'` : o[0]})">${o[1]}</button>`).join('');
