@@ -981,7 +981,7 @@
   .ge-ico{font-size:24px;margin-bottom:4px;}
   .weight-list{margin-top:12px;display:flex;flex-direction:column;gap:6px;}
   .weight-list-item{
-    display:flex;justify-content:space-between;font-size:13px;color:var(--ink-soft);
+    display:flex;flex-wrap:wrap;justify-content:space-between;font-size:13px;color:var(--ink-soft);
     padding:6px 2px;border-bottom:1px dashed var(--line);
   }
   .weight-list-item .w-val{color:var(--ink);font-weight:700;}
@@ -3781,7 +3781,18 @@ async function loadFitHome() {
         if (diff !== 0) deltaHtml = `<span class="fit-home-weight-delta" style="color:${diff > 0 ? '#C9705E' : '#3D8A5F'};">${diff > 0 ? '+' : ''}${diff}kg</span>`;
       }
       weightArea.className = '';
-      weightArea.innerHTML = `<span class="fit-home-weight-value">${latest.weight} kg</span>${deltaHtml}`;
+      const dHtml = (cur, pv, unit) => {
+        if (cur == null || pv == null) return '';
+        const d = Math.round((cur - pv) * 10) / 10;
+        return d === 0 ? '' : `<span class="fit-home-weight-delta" style="color:${d > 0 ? '#C9705E' : '#3D8A5F'};">${d > 0 ? '+' : ''}${d}${unit}</span>`;
+      };
+      const prevBf = [...weightList].reverse().slice(1).find(x => x.bodyFat != null);
+      const prevLean = [...weightList].reverse().slice(1).find(x => x.lean != null);
+      let extra = '';
+      if (latest.bodyFat != null) extra += `<div style="font-size:13px;margin-top:4px;">🔥 體脂 <b>${latest.bodyFat}%</b>${dHtml(latest.bodyFat, prevBf && prevBf.bodyFat, '%')}</div>`;
+      if (latest.lean != null) extra += `<div style="font-size:13px;margin-top:2px;">💪 淨體重 <b>${latest.lean} kg</b>${dHtml(latest.lean, prevLean && prevLean.lean, 'kg')}</div>`;
+      const badge = latest.source === 'hc' ? `<span style="font-size:11px;opacity:.7;margin-left:6px;">⚖️ 體脂計</span>` : '';
+      weightArea.innerHTML = `<span class="fit-home-weight-value">${latest.weight} kg</span>${deltaHtml}${badge}${extra}`;
     } else {
       weightArea.className = 'empty-state';
       weightArea.style.padding = '6px 0';
@@ -5714,7 +5725,11 @@ async function loadWeightList() {
       const acts = s.id
         ? `<span class="row-acts"><button class="row-act" aria-label="修改" onclick="editWeightItem('${s.id}')">✏️</button><button class="row-act danger" aria-label="刪除" onclick="deleteWeightItem('${s.id}')">🗑️</button></span>`
         : '';
-      return `<div class="weight-list-item"><span>${escapeHtml(s.date)}</span><span><span class="w-val">${s.weight} kg</span>${delta}${acts}</span></div>`;
+      const parts = [];
+      if (s.bodyFat != null) parts.push(`體脂 ${s.bodyFat}%`);
+      if (s.lean != null) parts.push(`淨體重 ${s.lean}kg`);
+      const comp = parts.length ? `<div style="width:100%;font-size:12px;opacity:.7;margin-top:2px;">${s.source === 'hc' ? '⚖️ ' : ''}${parts.join('｜')}</div>` : '';
+      return `<div class="weight-list-item"><span>${escapeHtml(s.date)}</span><span><span class="w-val">${s.weight} kg</span>${delta}${acts}</span>${comp}</div>`;
     }).join('');
   } catch (err) {}
 }
