@@ -1038,6 +1038,11 @@
   .bw-empty b{display:block;font-size:15px;color:var(--ink);margin-bottom:2px;}
   .bw-divider{border-top:1px dashed var(--line);margin:14px 0 10px;}
   .bw-log-title{font-size:13px;font-weight:700;color:var(--ink);margin-bottom:8px;}
+  .bw-hc{margin:10px 0 2px;background:var(--input-bg);border-radius:12px;padding:8px 12px;font-size:12px;color:var(--ink-soft);line-height:1.7;}
+  .bw-hc summary{cursor:pointer;font-weight:700;color:var(--ink);font-size:12.5px;}
+  .bw-hc.warn summary{color:#C9705E;}
+  .bw-hc ul{margin:6px 0 0;padding-left:18px;}
+  .bw-hc .bw-hc-h{font-weight:700;color:var(--ink);margin-top:8px;}
   .bw-stat-cap{font-size:11.5px;color:var(--ink-soft);margin:10px 2px 2px;}
   .weight-delta{font-size:11.5px;margin-left:6px;}
   .weight-delta.down{color:#3E8C5B;}
@@ -2068,6 +2073,7 @@
         <div class="bw-sync js-body-sync" onclick="if(this.classList.contains('err'))refreshBodyStats_()"></div>
         <div id="fitHomeWeight"><div class="bw-empty">載入中…</div></div>
         <div id="fitBodyTrend"></div>
+        <details class="bw-hc" id="bodyHcStatus" style="display:none;"></details>
         <div class="advanced-link" style="margin-top:8px;" onclick="showBodyDetail()">📋 看全部記錄、修改或刪除 →</div>
         <div class="bw-divider"></div>
         <div class="bw-log-title">＋ 記錄體重</div>
@@ -5949,7 +5955,7 @@ function switchFitHomeTab_(t) {
   });
   try { localStorage.setItem(FIT_TAB_LS, t); } catch (e) {}
   // 切到體重分頁時，若超過 1 分鐘沒更新就順手在背景撈一次
-  if (t === 'body' && Date.now() - bodyLastSyncAt_ > 60000) refreshBodyStats_(true);
+  if (t === 'body') { loadBodyHcStatus_(); if (Date.now() - bodyLastSyncAt_ > 60000) refreshBodyStats_(true); }
 }
 function switchFitRecMode_(m) {
   const manual = m !== 'video';
@@ -5957,6 +5963,55 @@ function switchFitRecMode_(m) {
   document.getElementById('fitVideoCard').style.display = manual ? 'none' : 'block';
   document.getElementById('fitRecChipManual').classList.toggle('active', manual);
   document.getElementById('fitRecChipVideo').classList.toggle('active', !manual);
+}
+
+/* ---- 手機（Health Connect 體脂計）同步狀態 ---- */
+const HC_LABELS_ = { weight: '體重', body_fat: '體脂', lean_body_mass: '淨體重', bone_mass: '骨量', body_water_mass: '體內水分', basal_metabolic_rate: '基礎代謝', exercise: '運動' };
+function hcAgo_(m) {
+  if (m == null) return '時間不明';
+  if (m < 1) return '剛剛';
+  if (m < 60) return m + ' 分鐘前';
+  if (m < 2880) return Math.round(m / 60) + ' 小時前';
+  return Math.round(m / 1440) + ' 天前';
+}
+function renderBodyHc_(info) {
+  const el = document.getElementById('bodyHcStatus'); if (!el) return;
+  const hc = info && info.hc;
+  if (!hc) { el.style.display = 'none'; return; }
+  const raw = hc.raw, last = hc.last;
+  const age = raw && raw.ageMin != null ? raw.ageMin : (last ? last.ageMin : null);
+  const never = !raw && !last;
+  const stale = never || (age != null && age > 720);
+  const head = never ? '📡 手機同步：還沒有收到過任何資料' : `📡 手機同步：最後收到 ${hcAgo_(age)}${stale ? ' ⚠️' : ' ✓'}`;
+  const li = [];
+  if (raw) {
+    const keys = raw.keys ? Object.keys(raw.keys).map(k => `${HC_LABELS_[k] || escapeHtml(k)} ${raw.keys[k]} 筆`).join('、') : null;
+    li.push(`最後一次封包（${escapeHtml(raw.time)}）內容：${keys === null ? '太大，無法解析' : (keys || '<b>空的，沒有任何數據</b>')}`);
+  }
+  if (last) {
+    li.push(`處理結果：新增體重 ${last.weightAdded || 0} 筆；寫入體脂 ${last.bodyFatSet || 0}、淨體重 ${last.leanSet || 0}、骨量 ${last.boneSet || 0}、水分 ${last.waterSet || 0}、基礎代謝 ${last.bmrSet || 0}；等待配對 ${last.pending || 0} 筆`);
+    const inv = last.invalidBy ? Object.keys(last.invalidBy) : [];
+    if (inv.length) li.push(`被判定為無效的項目：${inv.map(k => `${HC_LABELS_[k] || escapeHtml(k)} ${last.invalidBy[k]} 筆`).join('、')}（單位或欄位名稱可能對不上）`);
+    const unk = last.unknownKeys ? Object.keys(last.unknownKeys) : [];
+    if (unk.length) li.push(`手機還送了本程式不認得的項目：${unk.map(escapeHtml).join('、')}`);
+  }
+  const tip = [];
+  if (never || (age != null && age > 720)) {
+    tip.push('<div class="bw-hc-h">▸ 手機端沒有把資料送出來（最常見）</div><ul><li>打開手機上的 HC Webhook App，手動按一次同步。</li><li>到 Android 設定 → 應用程式 → HC Webhook → 電池，改成「不受限制」；背景被系統省電機制停掉是最常見原因。</li><li>如果你在這個 App 重新產生過同步金鑰，手機端的金鑰也要換成新的。</li></ul>');
+  }
+  tip.push('<div class="bw-hc-h">▸ 手機有送，但是沒有今天的體重</div><ul><li>體脂計 App 要先把量測「寫入 Health Connect」，HC Webhook 才有東西可以送。打開 Health Connect → 資料與存取 → 身體測量，看有沒有剛量的紀錄；沒有的話，到體脂計 App 開啟寫入 Health Connect。</li></ul>');
+  tip.push('<div class="bw-hc-h">▸ 只有體重、體脂，缺淨體重／骨量／水分／基礎代謝</div><ul><li>這些項目要體脂計 App 有寫入 Health Connect，並且 HC Webhook 也要勾選對應的資料類型，兩邊缺一個就不會出現。上面「封包內容」沒列出的項目，就是手機沒送來的。</li></ul>');
+  el.className = 'bw-hc' + (stale ? ' warn' : '');
+  el.style.display = 'block';
+  if (stale) el.setAttribute('open', '');
+  el.innerHTML = `<summary>${head}</summary><ul>${li.map(x => '<li>' + x + '</li>').join('')}</ul>${tip.join('')}`;
+}
+async function loadBodyHcStatus_() {
+  try {
+    const res = await fetch(`${CONFIG.GAS_URL}?action=getHealthSyncInfo`, { cache: 'no-store' });
+    const info = await res.json();
+    if (info && !info.error) renderBodyHc_(info);
+  } catch (e) {}
 }
 /* ---- 體重資料「重新整理」：略過後端快取，重新向試算表撈一次 ---- */
 let bodyLastSyncAt_ = 0, bodyRefreshBusy_ = false, bodySyncErr_ = false;
@@ -5996,6 +6051,7 @@ async function refreshBodyStats_(silent) {
     if (!silent) showToast('更新失敗：' + (err && err.message ? err.message : '網路異常'), 3200);
   } finally {
     bodyRefreshBusy_ = false;
+    loadBodyHcStatus_();
     btns.forEach(b => { b.disabled = false; b.classList.remove('loading'); const l = b.querySelector('.bw-label'); if (l) l.textContent = '更新'; });
     updateBodySyncHint_();
   }
