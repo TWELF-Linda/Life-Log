@@ -1514,6 +1514,33 @@
   .health-detail{font-size:12px;color:var(--ink-soft);margin-top:2px;line-height:1.6;}
 </style>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
+
+<style id="lifelog-v3-style">
+.sync-sub{margin:6px 0 10px;}
+.sync-ok{color:#3D8A5F;} .sync-warn{color:#C9705E;}
+.sync-line{font-size:12.5px;line-height:1.7;}
+.rv-nav{display:flex;align-items:center;justify-content:space-between;margin:8px 0 4px;}
+.rv-nav button{border:1px solid var(--line);background:var(--card,#fff);color:var(--ink);border-radius:10px;width:34px;height:30px;font-size:16px;cursor:pointer;}
+.rv-nav button:disabled{opacity:.35;cursor:default;}
+.rv-nav .rv-label{font-size:14px;font-weight:600;color:var(--ink);}
+.rv-chart-wrap{overflow-x:auto;}
+.rv-chart{width:100%;height:auto;display:block;}
+.rv-ly{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line);}
+.rv-ly-h{font-size:13px;font-weight:600;margin-bottom:6px;color:var(--ink);}
+.rv-ly-b{font-size:13px;margin-bottom:4px;color:var(--ink);}
+.rv-ly-e{font-size:12.5px;color:var(--ink-soft);line-height:1.6;}
+.rv-ly-e span{color:var(--ink);opacity:.75;margin-right:4px;}
+.hub-row{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:7px 0;border-bottom:1px solid var(--line);}
+.hub-row:last-child{border-bottom:none;}
+.hub-row b{font-weight:600;color:var(--ink);} .hub-row .hub-v{text-align:right;color:var(--ink-soft);}
+.hub-alert{font-size:12.5px;line-height:1.6;border-radius:10px;padding:8px 10px;margin-bottom:8px;background:#FFF3E3;color:#9A5B13;}
+.hub-alert.bad{background:#FDE8E4;color:#A33C2B;}
+html.dark-mode .hub-alert{background:#3A2F1E;color:#F0C48A;} html.dark-mode .hub-alert.bad{background:#40262A;color:#F0A39A;}
+.hub-btns{display:flex;gap:8px;margin:10px 0;} .hub-btns .gen-btn{flex:1;}
+.hub-ds{display:flex;justify-content:space-between;align-items:center;font-size:13px;padding:6px 0;border-bottom:1px solid var(--line);}
+.hub-ds:last-child{border-bottom:none;} .hub-ds span{color:var(--ink-soft);font-size:12px;margin-left:6px;}
+.hub-ds button{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:8px;padding:3px 10px;font-size:12px;cursor:pointer;}
+</style>
 </head>
 <body>
 
@@ -1608,23 +1635,22 @@
     </div>
 
     <div id="settingsPageData" style="display:none;">
-      <div class="card" id="toolsPanelCard">
-        <div class="tool-row">
-          <div>
-            <div class="tool-name">💾 備份到試算表</div>
-            <div class="tool-desc">在同一份試算表裡建立隱藏的備份分頁，最快速</div>
-          </div>
-          <button class="tool-btn" onclick="runBackup('createBackup')">備份</button>
+      <div class="card" id="dataHubCard">
+        <div class="field-label" style="margin-top:0;">🗄️ 資料中心</div>
+        <div id="hubAlerts"></div>
+        <div id="hubBackupInfo"><div class="empty-state" style="padding:8px 0;">讀取中…</div></div>
+        <div class="hub-btns">
+          <button class="gen-btn" onclick="hubBackup_('createBackup')">💾 備份到試算表</button>
+          <button class="gen-btn" onclick="hubBackup_('backupNow')">📦 備份成獨立檔案</button>
         </div>
-
-        <div class="tool-row">
-          <div>
-            <div class="tool-name">📦 備份成獨立檔案（匯出）</div>
-            <div class="tool-desc">在 Google Drive 建立完整副本檔案，就是一份完整可打開的 Google Sheets，也可以當作匯出使用</div>
-          </div>
-          <button class="tool-btn" onclick="runBackup('backupNow')">備份</button>
-        </div>
+        <div class="tool-desc">試算表內備份最快（建立隱藏分頁）；獨立檔案會在 Google Drive 建立完整副本。</div>
         <div id="backupResult"></div>
+        <div class="field-label">⬇️ 匯出</div>
+        <button class="gen-btn" style="width:100%;margin-bottom:8px;" id="hubExportAllBtn" onclick="hubExportAll_()">一次匯出全部（JSON 一個檔）</button>
+        <div id="hubDatasetList"></div>
+        <div class="tool-desc" style="margin-top:8px;">單一資料集可以下載成 CSV。票根、名言頁面原本的匯出照常可用；從這裡匯出全部，也會更新它們的「上次備份」提醒。</div>
+      </div>
+      <div class="card" id="toolsPanelCard">
 
         <div class="tool-row">
           <div>
@@ -2091,29 +2117,60 @@
       </div>
       <div class="fit-panel" id="fitPanelSet" style="display:none;">
       <div class="card" id="watchSyncCard">
-        <div class="field-label" style="margin-top:0;display:flex;justify-content:space-between;align-items:center;cursor:pointer;" onclick="toggleWatchSync()"><span>⚡ Apple Watch 自動記錄</span><span id="watchSyncArrow">▾</span></div>
-        <div id="watchSyncStatus" class="gym-hint" style="margin-top:6px;">讀取中…</div>
+        <div class="field-label" style="margin-top:0;display:flex;justify-content:space-between;align-items:center;cursor:pointer;" onclick="toggleWatchSync()"><span>🩺 健康同步</span><span id="watchSyncArrow">▾</span></div>
+        <div id="watchSyncStatus" class="gym-hint sync-line" style="margin-top:6px;">讀取中…</div>
         <div id="watchSyncBody" style="display:none;">
-          <div class="watch-note">網頁本身讀不到「健康」資料，所以要靠 iPhone 的「捷徑」自動化：手錶運動結束 → 捷徑把這次運動送到這裡。只要設定一次。</div>
+          <div class="watch-note">網頁本身讀不到手機裡的健康資料，所以要靠手機把資料送過來。Apple Watch 和 Android Health Connect 共用同一把同步金鑰，只要設定一次。</div>
           <div class="gym-form">
-            <div class="field-label">① 同步金鑰</div>
-            <div class="watch-copy"><input type="text" id="watchSyncKey" readonly placeholder="尚未產生"><button onclick="copyWatchField('watchSyncKey')">複製</button></div>
+            <div class="field-label">① 同步金鑰（兩種都用這一把）</div>
+            <div class="watch-copy"><input type="password" id="watchSyncKey" readonly placeholder="尚未產生" autocomplete="off"><button onclick="copyWatchField('watchSyncKey')">複製</button><button onclick="toggleSyncSecret_()" id="syncEyeBtn" aria-label="顯示或隱藏金鑰">👁</button></div>
+            <div class="hub-alert" id="syncKeyWarn" style="margin-top:6px;">🔒 這把金鑰等於「可以寫入你資料」的通行證，Health Connect 網址整串都包含它。<b>不要分享網址、也不要截圖給別人</b>；萬一外流，按下面「重新產生金鑰」，舊的會馬上失效。</div>
+            <div class="gym-hint" id="syncKeyAge"></div>
             <button class="gen-btn" id="watchGenBtn" style="width:100%;margin-bottom:8px;" onclick="generateWatchKey()">🔑 產生同步金鑰</button>
-            <div class="field-label">② 網址（捷徑要送到這裡）</div>
-            <div class="watch-copy"><input type="text" id="watchSyncUrl" readonly><button onclick="copyWatchField('watchSyncUrl')">複製</button></div>
-            <div class="field-label">③ 送出的內容（JSON，含金鑰）</div>
-            <pre class="watch-json" id="watchSyncJson"></pre>
-            <button class="gen-btn" style="width:100%;margin-bottom:8px;" onclick="copyWatchField('watchSyncJson')">複製內容範本</button>
           </div>
-          <div class="field-label">④ 在 iPhone 的「捷徑」App 建立自動化</div>
-          <ol class="watch-steps">
-            <li>捷徑 → 自動化 → ＋ → <b>建立個人自動化</b> → <b>Apple Watch 體能訓練</b>，選「結束」、任何體能訓練，再選<b>「立即執行」</b>。</li>
-            <li>加入動作「<b>等待</b>」60 秒（讓手錶資料先寫進「健康」）。</li>
-            <li>加入動作「<b>尋找體能訓練</b>」，排序用「開始日期・最新優先」，限制 3 筆（漏掉的也會補上，重複的不會重複記錄）。</li>
-            <li>加入「<b>對每個項目重複</b>」，裡面放「<b>格式化日期</b>」（開始日期，格式選 ISO 8601）和「<b>取得 URL 內容</b>」。</li>
-            <li>取得 URL 內容：網址貼上面②，方法選 <b>POST</b>，要求內文選 <b>JSON</b>，欄位照③填：<code>action</code>、<code>syncKey</code> 用文字；<code>start</code> 放格式化後的日期；<code>type</code>、<code>durationMin</code>、<code>kcal</code>、<code>distanceKm</code> 放該次體能訓練的「類型、持續時間、活動能量、距離」。</li>
-          </ol>
-          <div class="watch-note">想先測試：在捷徑裡手動按一次播放，再回來看上面的「上次同步」。若某次漏了，隔天任何一次運動結束都會一起補上。</div>
+          <div class="body-chips sync-sub">
+            <button class="body-chip active" id="syncTabBtnWatch" onclick="switchSyncTab_('watch')">⌚ Apple Watch</button>
+            <button class="body-chip" id="syncTabBtnHc" onclick="switchSyncTab_('hc')">🤖 Android Health Connect</button>
+          </div>
+
+          <div id="syncPanelWatch">
+            <div class="watch-note">手錶運動結束 → iPhone「捷徑」把這次運動送到這裡。</div>
+            <div class="gym-form">
+              <div class="field-label">② 網址（捷徑要送到這裡）</div>
+              <div class="watch-copy"><input type="text" id="watchSyncUrl" readonly><button onclick="copyWatchField('watchSyncUrl')">複製</button></div>
+              <div class="field-label">③ 送出的內容（JSON，含金鑰）</div>
+              <pre class="watch-json" id="watchSyncJson"></pre>
+              <button class="gen-btn" style="width:100%;margin-bottom:8px;" onclick="copyWatchField('watchSyncJson')">複製內容範本</button>
+            </div>
+            <div class="field-label">④ 在 iPhone 的「捷徑」App 建立自動化</div>
+            <ol class="watch-steps">
+              <li>捷徑 → 自動化 → ＋ → <b>建立個人自動化</b> → <b>Apple Watch 體能訓練</b>，選「結束」、任何體能訓練，再選<b>「立即執行」</b>。</li>
+              <li>加入動作「<b>等待</b>」60 秒（讓手錶資料先寫進「健康」）。</li>
+              <li>加入動作「<b>尋找體能訓練</b>」，排序用「開始日期・最新優先」，限制 3 筆（漏掉的也會補上，重複的不會重複記錄）。</li>
+              <li>加入「<b>對每個項目重複</b>」，裡面放「<b>格式化日期</b>」（開始日期，格式選 ISO 8601）和「<b>取得 URL 內容</b>」。</li>
+              <li>取得 URL 內容：網址貼上面②，方法選 <b>POST</b>，要求內文選 <b>JSON</b>，欄位照③填：<code>action</code>、<code>syncKey</code> 用文字；<code>start</code> 放格式化後的日期；<code>type</code>、<code>durationMin</code>、<code>kcal</code>、<code>distanceKm</code> 放該次體能訓練的「類型、持續時間、活動能量、距離」。</li>
+            </ol>
+            <div class="watch-note">想先測試：在捷徑裡手動按一次播放，再回來看上面的「上次同步」。若某次漏了，隔天任何一次運動結束都會一起補上。</div>
+          </div>
+
+          <div id="syncPanelHc" style="display:none;">
+            <div class="watch-note">體脂計量完 → 體脂計 App 寫入 Health Connect → 手機上的 HC Webhook App 把資料送到這裡（體重、體脂、淨體重等）。</div>
+            <div class="gym-form">
+              <div class="field-label">② 完整網址（貼到 HC Webhook 設定的網址欄）</div>
+              <div class="watch-copy"><input type="password" id="hcSyncUrl" readonly placeholder="先產生同步金鑰" autocomplete="off"><button onclick="copyWatchField('hcSyncUrl')">複製</button></div>
+              <div class="gym-hint">網址已經包含 <code>?src=hc&amp;syncKey=金鑰</code>，直接整串貼上就好，不用自己拼接。</div>
+              <div id="hcSyncLast" class="gym-hint sync-line" style="margin-top:6px;"></div>
+            </div>
+            <div class="field-label">③ 手機端設定</div>
+            <ol class="watch-steps">
+              <li>在 HC Webhook App 把上面②的整串網址貼進去。</li>
+              <li>勾選要送的資料類型：體重、體脂、淨體重（體脂計有提供的話，也可以加骨量、體內水分、基礎代謝）。</li>
+              <li>Android 設定 → 應用程式 → HC Webhook → 電池，改成「不受限制」，避免背景同步被系統省電機制停掉。</li>
+              <li>回到 App 手動同步一次，再按下面的按鈕確認收到。</li>
+            </ol>
+            <button class="gen-btn" style="width:100%;margin-bottom:8px;" onclick="loadWatchSyncStatus()">🔄 重新讀取同步狀態</button>
+            <div class="watch-note">如果在這裡重新產生了金鑰，手機端的網址也要換成新的那一串。</div>
+          </div>
         </div>
       </div>
       <div class="advanced-link" onclick="showFitAdvanced('goal')">⚙️ 訓練設定（部位／器械／目標／趨勢…）→</div>
@@ -2430,6 +2487,15 @@
         <span class="hml-swatch" style="background:#FFC0AC;"></span>3-4
         <span class="hml-swatch" style="background:#FF9C82;"></span>5+
       </div>
+    </div>
+
+    <div class="card" id="reviewCard">
+      <div class="field-label" style="margin-top:0;">🔁 週／月回顧</div>
+      <div class="body-chips" id="rvModeChips"></div>
+      <div class="rv-nav"><button id="rvPrev" onclick="rvShift_(-1)" aria-label="上一段">‹</button><div class="rv-label" id="rvLabel">—</div><button id="rvNext" onclick="rvShift_(1)" aria-label="下一段">›</button></div>
+      <div id="rvSummary"></div>
+      <div class="rv-chart-wrap" id="rvChart"></div>
+      <div id="rvLastYear"></div>
     </div>
 
     <div class="card" id="statsDayDetail" style="display:none;">
@@ -4065,6 +4131,7 @@ function switchSettingsTab(tab) {
   if (tab === 'nav') loadTabOrderSettings();
   if (tab === 'cats') renderCatManagerList();
   if (tab === 'other') loadAISettings();
+  if (tab === 'data') loadDataHub_();
 }
 function toggleDarkMode(on) {
   document.documentElement.classList.toggle('dark-mode', on);
@@ -5748,14 +5815,14 @@ async function generateSummary() {
     const res = await fetch(CONFIG.GAS_URL, { method: 'POST', body: JSON.stringify({ action: 'generateDailyGuidance', date: ds }) });
     const result = await res.json();
     if (ds !== fmtDate(currentDate)) return; // 生成期間已經換到別天，不要把這天的內容畫到別天上（下次切回來會讀到已存好的）
-    if (result.ok === false) { area.innerHTML = `<div class="empty-state">${result.message || '生成失敗'}</div>`; return; }
-    if (result.error) { area.innerHTML = `<div class="empty-state">錯誤：${result.error}</div>`; return; }
+    if (result.ok === false) { area.innerHTML = `<div class="empty-state">${escapeHtml(result.message || '生成失敗')}</div>`; return; }
+    if (result.error) { area.innerHTML = `<div class="empty-state">錯誤：${escapeHtml(result.error)}</div>`; return; }
     renderSummary(result, Object.assign({ exists: true }, result));
     area.dataset.date = ds;
     // 注意：「🌿 今日的提醒」跟這裡的「今日彙整」已經脫鉤，不會因為在這裡按重新生成而跟著變動，
     // 它有自己獨立的每日生成機制（見 loadDailyBlessing）。
   } catch (err) {
-    if (ds === fmtDate(currentDate)) area.innerHTML = `<div class="empty-state">生成失敗：${err.message}</div>`;
+    if (ds === fmtDate(currentDate)) area.innerHTML = `<div class="empty-state">生成失敗：${escapeHtml(err.message)}</div>`;
   }
 }
 
@@ -5784,11 +5851,11 @@ async function generateWeekSummary() {
   try {
     const res = await fetch(CONFIG.GAS_URL, { method: 'POST', body: JSON.stringify({ action: 'generateWeeklySummary', weekStart }) });
     const result = await res.json();
-    if (result.ok === false) { area.innerHTML = `<div class="empty-state">${result.message}</div>`; return; }
-    if (result.error) { area.innerHTML = `<div class="empty-state">錯誤：${result.error}</div>`; return; }
+    if (result.ok === false) { area.innerHTML = `<div class="empty-state">${escapeHtml(result.message)}</div>`; return; }
+    if (result.error) { area.innerHTML = `<div class="empty-state">錯誤：${escapeHtml(result.error)}</div>`; return; }
     renderWeekSummary(result);
   } catch (err) {
-    area.innerHTML = `<div class="empty-state">生成失敗：${err.message}</div>`;
+    area.innerHTML = `<div class="empty-state">生成失敗：${escapeHtml(err.message)}</div>`;
   }
 }
 
@@ -5854,7 +5921,7 @@ function dHtmlBody_(cur, pv, unit, dec) {
   const d = Math.round((cur - pv) * f) / f;
   return d === 0 ? '' : `<span class="fit-home-weight-delta" style="color:${d > 0 ? '#C9705E' : '#3D8A5F'};">${d > 0 ? '+' : ''}${d.toFixed(dec)}${unit}</span>`;
 }
-let bodyRange_ = 7, bodyMetric_ = 'weight', bdListLimit_ = 30;
+let bodyRange_ = 7, bodyMetric_ = 'weight', bdListLimit_ = 30, bodyAvg_ = true;
 const BODY_METRICS_ = { weight: ['體重', 'kg', '#C9705E', 2], bodyFat: ['體脂', '%', '#E0A23A', 2], lean: ['淨體重', 'kg', '#3D8A5F', 2],
   bone: ['骨量', 'kg', '#8E7CC3', 2], water: ['體內水分', 'kg', '#5B9BD5', 2], bmr: ['基礎代謝', 'kcal', '#D98E5F', 0] };
 // 體重、體脂、淨體重固定顯示；骨量、體內水分、基礎代謝只在真的有資料時才出現
@@ -6082,11 +6149,12 @@ function bodySeries_(rows, metric) {
   });
   return Object.keys(byDay).sort().map(k => ({ date: k, v: byDay[k] }));
 }
-function bodyChartSvg_(pts, color, unit, dec) {
+function bodyChartSvg_(pts, color, unit, dec, avgPts) {
   dec = dec === undefined ? 2 : dec;
   if (pts.length < 2) return `<div class="empty-state" style="padding:14px 0;">${pts.length ? '這段期間只有 1 筆，再多記幾天就看得到變化' : '這段期間沒有資料'}</div>`;
   const W = 320, H = 120, pl = 30, pr = 10, pt = 14, pb = 20;
-  const vs = pts.map(p => p.v);
+  if (avgPts && avgPts.length < 2) avgPts = null;
+  const vs = pts.map(p => p.v).concat((avgPts || []).map(p => p.v));
   let mn = Math.min(...vs), mx = Math.max(...vs);
   if (mx - mn < 0.4) { const mid = (mx + mn) / 2; mn = mid - 0.2; mx = mid + 0.2; }
   const t0 = Date.parse(pts[0].date), t1 = Date.parse(pts[pts.length - 1].date);
@@ -6095,13 +6163,40 @@ function bodyChartSvg_(pts, color, unit, dec) {
   const line = pts.map((p, i) => (i ? 'L' : 'M') + x(p).toFixed(1) + ' ' + y(p).toFixed(1)).join(' ');
   const dots = pts.map((p, i) => `<circle cx="${x(p).toFixed(1)}" cy="${y(p).toFixed(1)}" r="3" fill="${color}"/>` + (pts.length <= 10 || i === pts.length - 1 ? `<text x="${x(p).toFixed(1)}" y="${(y(p) - 6).toFixed(1)}" font-size="9" text-anchor="middle" fill="var(--ink)">${p.v.toFixed(dec)}</text>` : '')).join('');
   const sh = s => { const m = s.split('-'); return Number(m[1]) + '/' + Number(m[2]); };
+  const avgLine = avgPts ? avgPts.map((p, i) => (i ? 'L' : 'M') + x(p).toFixed(1) + ' ' + y(p).toFixed(1)).join(' ') : '';
+  const avgSvg = avgPts ? `<path d="${avgLine}" fill="none" stroke="${color}" stroke-width="2" stroke-dasharray="5 3" opacity="0.55" stroke-linecap="round"/>` +
+    `<text x="${W - pr}" y="9" font-size="9" text-anchor="end" fill="var(--ink-soft)">┄ 7日平均 ${avgPts[avgPts.length - 1].v.toFixed(dec)}</text>` : '';
   return `<svg class="body-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${unit}變化">
     <line x1="${pl}" y1="${H - pb}" x2="${W - pr}" y2="${H - pb}" stroke="var(--line)"/>
     <text x="${pl - 4}" y="${pt + 3}" font-size="9" text-anchor="end" fill="var(--ink-soft)">${mx.toFixed(dec)}</text>
     <text x="${pl - 4}" y="${H - pb}" font-size="9" text-anchor="end" fill="var(--ink-soft)">${mn.toFixed(dec)}</text>
-    <path d="${line}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>${dots}
+    <path d="${line}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>${avgSvg}${dots}
     <text x="${pl}" y="${H - 5}" font-size="9" fill="var(--ink-soft)">${sh(pts[0].date)}</text>
     <text x="${W - pr}" y="${H - 5}" font-size="9" text-anchor="end" fill="var(--ink-soft)">${sh(pts[pts.length - 1].date)}</text></svg>`;
+}
+// 7 日平均：用「全部資料」算（圖表選 7 天時，最前面幾天也算得出平均），再裁成圖表的區間
+function bodyAvgSeries_(metric, from) {
+  const all = bodySeries_(weightStatsCache_ || [], metric);
+  const out = [];
+  for (let i = 0; i < all.length; i++) {
+    const t = Date.parse(all[i].date); let sum = 0, n = 0;
+    for (let j = i; j >= 0 && t - Date.parse(all[j].date) < 7 * 86400000; j--) { sum += all[j].v; n++; }
+    out.push({ date: all[i].date, v: sum / n });
+  }
+  return from ? out.filter(p => p.date >= from) : out;
+}
+function bodyChartFor_(rows, color) {
+  const pts = bodySeries_(rows, bodyMetric_), m = BODY_METRICS_[bodyMetric_];
+  const avg = bodyAvg_ && pts.length >= 2 ? bodyAvgSeries_(bodyMetric_, pts[0].date) : null;
+  return bodyChartSvg_(pts, color, m[0], m[3], avg);
+}
+function bodyAvgChipHtml_() {
+  return `<button class="body-chip${bodyAvg_ ? ' active' : ''}" onclick="toggleBodyAvg_()">7日平均</button>`;
+}
+function toggleBodyAvg_() {
+  bodyAvg_ = !bodyAvg_;
+  renderBodyTrend_();
+  if (document.getElementById('fitBodyWrap').style.display !== 'none') renderBodyDetail_();
 }
 function bodySummaryHtml_(rows) {
   const tiles = bodyMetricKeys_().map(m => {
@@ -6124,8 +6219,8 @@ function renderBodyTrend_() {
   const rows = bodyRangeRows_(bodyRange_);
   const [, unit, color] = BODY_METRICS_[bodyMetric_];
   el.innerHTML = `<div class="body-chips">${bodyChipsHtml_(bodyRange_, BODY_RANGES_, 'setBodyRange_')}</div>
-    ${bodyChartSvg_(bodySeries_(rows, bodyMetric_), color, BODY_METRICS_[bodyMetric_][0], BODY_METRICS_[bodyMetric_][3])}
-    <div class="body-chips">${bodyChipsHtml_(bodyMetric_, bodyMetricKeys_().map(k => [k, BODY_METRICS_[k][0]]), 'setBodyMetric_')}</div>`;
+    ${bodyChartFor_(rows, color)}
+    <div class="body-chips">${bodyChipsHtml_(bodyMetric_, bodyMetricKeys_().map(k => [k, BODY_METRICS_[k][0]]), 'setBodyMetric_')}${bodyAvgChipHtml_()}</div>`;
 }
 function setBodyRange_(d) { bodyRange_ = d; if (d === 0) ensureBodyFull_(); renderBodyTrend_(); if (document.getElementById('fitBodyWrap').style.display !== 'none') renderBodyDetail_(); }
 function setBodyMetric_(m) { bodyMetric_ = m; renderBodyTrend_(); if (document.getElementById('fitBodyWrap').style.display !== 'none') renderBodyDetail_(); }
@@ -6142,9 +6237,9 @@ function renderBodyDetail_() {
   const rows = bodyRangeRows_(bodyRange_);
   const [, unit, color] = BODY_METRICS_[bodyMetric_];
   document.getElementById('bdRangeChips').innerHTML = bodyChipsHtml_(bodyRange_, BODY_RANGES_, 'setBodyRange_');
-  document.getElementById('bdMetricChips').innerHTML = bodyChipsHtml_(bodyMetric_, bodyMetricKeys_().map(k => [k, BODY_METRICS_[k][0]]), 'setBodyMetric_');
+  document.getElementById('bdMetricChips').innerHTML = bodyChipsHtml_(bodyMetric_, bodyMetricKeys_().map(k => [k, BODY_METRICS_[k][0]]), 'setBodyMetric_') + bodyAvgChipHtml_();
   document.getElementById('bdSummary').innerHTML = bodySummaryHtml_(rows);
-  document.getElementById('bdChart').innerHTML = bodyChartSvg_(bodySeries_(rows, bodyMetric_), color, BODY_METRICS_[bodyMetric_][0], BODY_METRICS_[bodyMetric_][3]);
+  document.getElementById('bdChart').innerHTML = bodyChartFor_(rows, color);
   const list = rows.slice().reverse();
   const listEl = document.getElementById('bdList');
   if (!list.length) { listEl.innerHTML = '<div class="empty-state" style="padding:10px 0;">這段期間沒有紀錄</div>'; document.getElementById('bdMoreBtn').style.display = 'none'; return; }
@@ -6708,19 +6803,66 @@ async function loadWatchSyncStatus() {
   } catch (err) { watchSyncInfo_ = null; }
   renderWatchSync();
 }
+function hcUrl_(key) {
+  const base = CONFIG.GAS_URL || '';
+  return base + (base.indexOf('?') === -1 ? '?' : '&') + 'src=hc&syncKey=' + encodeURIComponent(key);
+}
+function toggleSyncSecret_() {
+  const els = ['watchSyncKey', 'hcSyncUrl'].map(id => document.getElementById(id));
+  const show = els[0].type === 'password';
+  els.forEach(el => { el.type = show ? 'text' : 'password'; });
+  document.getElementById('syncEyeBtn').textContent = show ? '🙈' : '👁';
+}
+function switchSyncTab_(t) {
+  const hc = t === 'hc';
+  document.getElementById('syncPanelWatch').style.display = hc ? 'none' : 'block';
+  document.getElementById('syncPanelHc').style.display = hc ? 'block' : 'none';
+  document.getElementById('syncTabBtnWatch').classList.toggle('active', !hc);
+  document.getElementById('syncTabBtnHc').classList.toggle('active', hc);
+}
+// Health Connect 最後一次收到資料的時間與新舊程度（封包時間優先，沒有就用最後處理時間）
+function hcLastInfo_(info) {
+  const hc = info && info.hc;
+  if (!hc || (!hc.raw && !hc.last)) return null;
+  const raw = hc.raw, last = hc.last;
+  const time = raw && raw.time ? raw.time : (last && last.at) || '';
+  const age = raw && raw.ageMin != null ? raw.ageMin : (last ? last.ageMin : null);
+  return { time: time, age: age, stale: age != null && age > 720 };
+}
 function renderWatchSync() {
   const st = document.getElementById('watchSyncStatus'), keyEl = document.getElementById('watchSyncKey'), btn = document.getElementById('watchGenBtn');
   const urlEl = document.getElementById('watchSyncUrl'), tpl = document.getElementById('watchSyncJson');
+  const hcUrlEl = document.getElementById('hcSyncUrl'), hcLastEl = document.getElementById('hcSyncLast');
   if (!st) return;
   urlEl.value = CONFIG.GAS_URL || '';
   const info = watchSyncInfo_;
   if (!info) { st.textContent = '讀取同步狀態失敗，稍後再試'; return; }
-  if (!info.hasKey) st.textContent = '尚未設定。展開後照步驟做一次，之後運動結束就會自動記錄 ⌚';
-  else if (!info.last) st.textContent = '已產生金鑰，等待第一次同步（做完捷徑設定後，結束一次運動試試）';
-  else st.textContent = `✅ 上次同步 ${info.last.at}，收到 ${info.last.received} 筆，新增 ${info.last.added} 筆` + (info.last.invalid ? `，${info.last.invalid} 筆格式有誤` : '');
+
+  let w;
+  if (!info.hasKey) w = '尚未設定';
+  else if (!info.last) w = '已產生金鑰，等待第一次同步';
+  else w = `<span class="sync-ok">✅ 上次同步 ${escapeHtml(info.last.at)}</span>，新增 ${info.last.added} 筆` + (info.last.invalid ? `，${info.last.invalid} 筆格式有誤` : '');
+  const h = hcLastInfo_(info);
+  let c;
+  if (!info.hasKey) c = '尚未設定';
+  else if (!h) c = '還沒有收到過資料';
+  else c = h.stale
+    ? `<span class="sync-warn">⚠️ 上次同步 ${escapeHtml(h.time)}（${hcAgo_(h.age)}）</span>`
+    : `<span class="sync-ok">✅ 上次同步 ${escapeHtml(h.time)}（${hcAgo_(h.age)}）</span>`;
+  st.innerHTML = `⌚ Apple Watch：${w}<br>🤖 Health Connect：${c}`;
+
   keyEl.value = info.key || '';
+  const ageEl = document.getElementById('syncKeyAge');
+  if (ageEl) {
+    if (!info.keyAt) ageEl.innerHTML = info.hasKey ? '金鑰產生時間不明（重新產生一次就會開始記錄）。' : '';
+    else { const days = Math.floor((Date.now() - info.keyAtTs) / 86400000); ageEl.innerHTML = `金鑰產生於 ${escapeHtml(info.keyAt)}（${days} 天前）` + (days > 180 ? '，<b>已超過半年，建議重新產生並更新手機端</b>' : ''); }
+  }
   btn.textContent = info.hasKey ? '🔄 重新產生金鑰（舊的會失效）' : '🔑 產生同步金鑰';
   tpl.textContent = JSON.stringify({ action: 'syncWorkouts', syncKey: info.key || '（先產生金鑰）', start: '〈開始日期（ISO 8601）〉', type: '〈類型〉', durationMin: '〈持續時間〉', kcal: '〈活動能量〉', distanceKm: '〈距離〉' }, null, 2);
+
+  hcUrlEl.value = info.key ? hcUrl_(info.key) : '';
+  hcLastEl.innerHTML = !info.hasKey ? '' : (!h ? '還沒有收到過資料，設定好手機端後手動同步一次試試。'
+    : `上次收到 ${escapeHtml(h.time)}（${hcAgo_(h.age)}）` + (h.stale ? '。已經超過 12 小時沒有新資料，請檢查手機端的背景同步。' : ''));
 }
 async function generateWatchKey() {
   if (watchSyncInfo_ && watchSyncInfo_.hasKey && !(await showConfirm('重新產生後，捷徑裡舊的金鑰會失效，要記得換成新的。確定嗎？'))) return;
@@ -8587,11 +8729,11 @@ async function submitFitnessProfile() {
     });
     const result = await res.json();
     if (result.ok === false) { document.getElementById('fitnessPlanArea').innerHTML = `<div class="empty-state">${escapeHtml(result.message || '生成失敗')}</div>`; return; }
-    if (result.error) { document.getElementById('fitnessPlanArea').innerHTML = `<div class="empty-state">錯誤：${result.error}</div>`; return; }
+    if (result.error) { document.getElementById('fitnessPlanArea').innerHTML = `<div class="empty-state">錯誤：${escapeHtml(result.error)}</div>`; return; }
     renderPlan(result.plan);
     loadWeekProgress();
   } catch (err) {
-    document.getElementById('fitnessPlanArea').innerHTML = `<div class="empty-state">生成失敗：${err.message}</div>`;
+    document.getElementById('fitnessPlanArea').innerHTML = `<div class="empty-state">生成失敗：${escapeHtml(err.message)}</div>`;
   } finally {
     btn.disabled = false; btn.textContent = '為我生成專屬建議';
   }
@@ -9403,7 +9545,7 @@ function buildTicketWallCard_(t) {
   card.onclick = () => openTicketFromWall_(t);
   card.innerHTML = `
     <div class="ti-image${imgUrl ? ' zoomable' : ''}">
-      ${imgUrl ? `<img src="${imgUrl}" loading="lazy" alt="">` : `<div class="ti-placeholder">${catIcon(t.category)}</div>`}
+      ${imgUrl ? `<img src="${escapeHtml(imgUrl)}" loading="lazy" alt="">` : `<div class="ti-placeholder">${catIcon(t.category)}</div>`}
       ${nPhotos > 1 ? `<span class="ti-count">1/${nPhotos}</span>` : ''}
     </div>
     <div class="ticket-info">
@@ -9558,8 +9700,8 @@ async function generateWrap(year) {
   try {
     const res = await fetch(CONFIG.GAS_URL, { method: 'POST', body: JSON.stringify({ action: 'generateYearWrap', year: parseInt(year) }) });
     const result = await res.json();
-    if (result.ok === false) { wrapArea.innerHTML = `<div class="empty-state">${result.message}</div>`; return; }
-    if (result.error) { wrapArea.innerHTML = `<div class="empty-state">錯誤：${result.error}</div>`; return; }
+    if (result.ok === false) { wrapArea.innerHTML = `<div class="empty-state">${escapeHtml(result.message)}</div>`; return; }
+    if (result.error) { wrapArea.innerHTML = `<div class="empty-state">錯誤：${escapeHtml(result.error)}</div>`; return; }
     const s = result.stats;
     const extra = [];
     if (s.avgMood !== null && s.avgMood !== undefined) extra.push(`平均心情 ${s.avgMood}`);
@@ -9572,7 +9714,7 @@ async function generateWrap(year) {
       </div>
     </div>`;
   } catch (err) {
-    wrapArea.innerHTML = `<div class="empty-state">生成失敗：${err.message}</div>`;
+    wrapArea.innerHTML = `<div class="empty-state">生成失敗：${escapeHtml(err.message)}</div>`;
   }
 }
 // ---------- 相片牆 ----------
@@ -9624,7 +9766,7 @@ function renderPhotoWall() {
   }
   area.innerHTML = `<div class="photo-wall-grid">${photos.map((p, i) => `
     <div class="photo-wall-item" onclick="openPhotoLightbox(${i})">
-      <img src="${p.url}" loading="lazy">
+      <img src="${escapeHtml(p.url)}" loading="lazy">
       <div class="photo-wall-date">${p.date}</div>
     </div>
   `).join('')}</div>`;
@@ -10005,7 +10147,7 @@ function renderSearchTicketCard(t) {
   card.onclick = () => { closeSearchUI(); jumpToDate(t.date); };
   card.innerHTML = `
     <div class="ti-image${imgUrl ? ' zoomable' : ''}">
-      ${imgUrl ? `<img src="${imgUrl}" loading="lazy" alt="">` : `<div class="ti-placeholder">${catIcon(t.category)}</div>`}
+      ${imgUrl ? `<img src="${escapeHtml(imgUrl)}" loading="lazy" alt="">` : `<div class="ti-placeholder">${catIcon(t.category)}</div>`}
       ${ticketPosterUrls_(t).length > 1 ? `<span class="ti-count">1/${ticketPosterUrls_(t).length}</span>` : ''}
     </div>
     <div class="ticket-info">
@@ -10022,7 +10164,7 @@ function renderSearchPhotoItem(p) {
   item.className = 'search-photo-item';
   item.onclick = () => jumpToSearchPhoto(p.entryId, p.url);
   item.innerHTML = `
-    <img src="${p.url}" loading="lazy">
+    <img src="${escapeHtml(p.url)}" loading="lazy">
     <div class="spi-main">
       <div class="spi-cat">${catIcon(p.category)} ${escapeHtml(p.category)}</div>
       ${p.text ? `<div class="spi-text">${escapeHtml(p.text)}</div>` : ''}
@@ -10675,6 +10817,7 @@ let statsDayCounts = {};
 let statsSummaryCache = {}; // 效能優化：跟 statsYm 配對，快取這個月的統計摘要，切回同月份時可以先秒開
 async function loadStatsPage() {
   if (!checkConfig()) return;
+  if (Date.now() - rvLoadedAt_ > 30000) loadReview_();
   const ym = statsMonth.getFullYear() + '-' + String(statsMonth.getMonth() + 1).padStart(2, '0');
   document.getElementById('monthLabel').textContent = statsMonth.getFullYear() + ' 年 ' + (statsMonth.getMonth() + 1) + ' 月';
   statsSelectedDay = null;
@@ -12032,6 +12175,200 @@ if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   });
+}
+</script>
+
+<script>
+/* ================= v3：跨模組回顧 ================= */
+let rvMode_ = 'week', rvStart_ = null, rvCache_ = {}, rvReq_ = 0, rvLoadedAt_ = 0;
+function rvRange_() {
+  const a = rvStart_ ? new Date(rvStart_.getTime()) : new Date();
+  a.setHours(12, 0, 0, 0);
+  if (rvMode_ === 'week') {
+    a.setDate(a.getDate() - ((a.getDay() + 6) % 7));
+    const b = new Date(a.getTime()); b.setDate(b.getDate() + 6);
+    return { from: fmtDate(a), to: fmtDate(b), start: a, label: `${a.getMonth() + 1}/${a.getDate()} – ${b.getMonth() + 1}/${b.getDate()}` };
+  }
+  const f = new Date(a.getFullYear(), a.getMonth(), 1, 12), t = new Date(a.getFullYear(), a.getMonth() + 1, 0, 12);
+  return { from: fmtDate(f), to: fmtDate(t), start: f, label: `${f.getFullYear()} 年 ${f.getMonth() + 1} 月` };
+}
+function rvRenderChips_() {
+  document.getElementById('rvModeChips').innerHTML = [['week', '每週'], ['month', '每月']].map(o =>
+    `<button class="body-chip${o[0] === rvMode_ ? ' active' : ''}" onclick="rvSetMode_('${o[0]}')">${o[1]}</button>`).join('');
+  const r = rvRange_();
+  document.getElementById('rvLabel').textContent = r.label;
+  document.getElementById('rvNext').disabled = r.to >= fmtDate(new Date());
+}
+function rvSetMode_(m) { rvMode_ = m; rvStart_ = null; loadReview_(); }
+function rvShift_(dir) {
+  const r = rvRange_();
+  if (dir > 0 && r.to >= fmtDate(new Date())) return;
+  const d = new Date(r.start.getTime());
+  if (rvMode_ === 'week') d.setDate(d.getDate() + 7 * dir); else d.setMonth(d.getMonth() + dir);
+  rvStart_ = d; loadReview_();
+}
+async function loadReview_() {
+  if (!checkConfig()) return;
+  const r = rvRange_(), key = r.from + '_' + r.to, chart = document.getElementById('rvChart');
+  if (!chart) return;
+  rvRenderChips_();
+  if (rvCache_[key]) rvRender_(rvCache_[key]);
+  else { document.getElementById('rvSummary').innerHTML = ''; chart.innerHTML = '<div class="empty-state" style="padding:14px 0;">讀取中…</div>'; }
+  const my = ++rvReq_;
+  try {
+    const res = await fetch(`${CONFIG.GAS_URL}?action=getReviewData&from=${r.from}&to=${r.to}`, { cache: 'no-store' });
+    const data = await res.json();
+    if (!data || data.ok === false || data.error) throw new Error((data && (data.message || data.error)) || '讀取失敗');
+    rvCache_[key] = data; rvLoadedAt_ = Date.now();
+    if (my === rvReq_) rvRender_(data);
+  } catch (err) {
+    if (my === rvReq_ && !rvCache_[key]) chart.innerHTML = `<div class="empty-state" style="padding:14px 0;cursor:pointer;" onclick="loadReview_()">讀取失敗，點這裡再試一次</div>`;
+  }
+}
+function rvRender_(data) {
+  const ds = data.days.filter(d => d.date <= data.today);
+  const moodDays = ds.filter(d => d.mood && DM_BY_CODE[d.mood]);
+  const counts = {}; moodDays.forEach(d => { counts[d.mood] = (counts[d.mood] || 0) + 1; });
+  const topCode = Object.keys(counts).sort((a, b) => counts[b] - counts[a])[0];
+  const exDays = ds.filter(d => d.exercise).length;
+  const ws = ds.filter(d => d.weight != null);
+  const total = ds.reduce((a, d) => a + d.entries, 0);
+  let wMain = '—', wSub = '無資料';
+  if (ws.length) {
+    const avg = ws.reduce((a, d) => a + d.weight, 0) / ws.length;
+    wMain = avg.toFixed(2) + 'kg';
+    if (ws.length > 1) {
+      const dlt = Math.round((ws[ws.length - 1].weight - ws[0].weight) * 100) / 100;
+      wSub = `<span style="color:${dlt > 0 ? '#C9705E' : (dlt < 0 ? '#3D8A5F' : 'var(--ink-soft)')};">${dlt > 0 ? '+' : ''}${dlt.toFixed(2)}kg</span>`;
+    } else wSub = '只有 1 筆';
+  }
+  const tile = (l, v, sub) => `<div class="body-stat"><span>${l}</span><b>${v}</b><span>${sub}</span></div>`;
+  document.getElementById('rvSummary').innerHTML = `<div class="body-stats-row">
+    ${tile('😊 心情', topCode ? DM_BY_CODE[topCode].emoji : '—', `記錄 ${moodDays.length}/${ds.length} 天`)}
+    ${tile('💪 運動', exDays + ' 天', ds.length ? `佔 ${Math.round(exDays / ds.length * 100)}%` : '')}
+    ${tile('⚖️ 體重平均', wMain, wSub)}
+    ${tile('📝 紀錄', total + ' 則', ds.length ? `平均 ${(total / ds.length).toFixed(1)}/天` : '')}
+  </div>`;
+  document.getElementById('rvChart').innerHTML = rvChartSvg_(data);
+  document.getElementById('rvLastYear').innerHTML = rvLastYearHtml_(data.lastYear);
+}
+function rvChartSvg_(data) {
+  const days = data.days, n = days.length, W = 340, pl = 40, pr = 6, cw = (W - pl - pr) / n;
+  const month = n > 10, cx = i => pl + cw * (i + 0.5), H = 178;
+  const wk = ['日', '一', '二', '三', '四', '五', '六'];
+  const maxE = Math.max(1, ...days.map(d => d.entries));
+  const wd = days.filter(d => d.weight != null);
+  let mn = 0, mx = 1;
+  if (wd.length) { mn = Math.min(...wd.map(d => d.weight)); mx = Math.max(...wd.map(d => d.weight)); if (mx - mn < 0.4) { const m = (mx + mn) / 2; mn = m - 0.2; mx = m + 0.2; } }
+  const wY = v => 98 + (1 - (v - mn) / (mx - mn)) * 44;
+  let g = '';
+  const todayIdx = days.findIndex(d => d.date === data.today);
+  if (todayIdx >= 0) g += `<rect x="${(pl + cw * todayIdx).toFixed(1)}" y="2" width="${cw.toFixed(1)}" height="${H - 24}" rx="3" fill="var(--accent)" opacity="0.1"/>`;
+  [30, 88, 92].forEach(y => { g += `<line x1="${pl}" y1="${y}" x2="${W - pr}" y2="${y}" stroke="var(--line)" stroke-width="0.6"/>`; });
+  g += `<text x="2" y="19" font-size="9" fill="var(--ink-soft)">心情</text><text x="2" y="43" font-size="9" fill="var(--ink-soft)">運動</text><text x="2" y="80" font-size="9" fill="var(--ink-soft)">紀錄</text><text x="2" y="124" font-size="9" fill="var(--ink-soft)">體重</text>`;
+  days.forEach((d, i) => {
+    const x = cx(i), m = d.mood && DM_BY_CODE[d.mood];
+    if (m) g += `<text x="${x.toFixed(1)}" y="${month ? 19 : 21}" font-size="${month ? 9 : 15}" text-anchor="middle">${m.emoji}</text>`;
+    if (d.date <= data.today) g += d.exercise ? `<circle cx="${x.toFixed(1)}" cy="40" r="${month ? 3 : 5}" fill="#3D8A5F"/>` : `<circle cx="${x.toFixed(1)}" cy="40" r="1.4" fill="var(--line)"/>`;
+    if (d.entries) { const h = Math.max(2, d.entries / maxE * 28); g += `<rect x="${(x - Math.min(cw * 0.35, 7)).toFixed(1)}" y="${(86 - h).toFixed(1)}" width="${(Math.min(cw * 0.7, 14)).toFixed(1)}" height="${h.toFixed(1)}" rx="1.5" fill="#E0A23A" opacity="0.85"/>`; }
+    const lab = month ? ((Number(d.date.substring(8)) === 1 || Number(d.date.substring(8)) % 5 === 0) ? String(Number(d.date.substring(8))) : '') : '';
+    if (month) { if (lab) g += `<text x="${x.toFixed(1)}" y="164" font-size="8.5" text-anchor="middle" fill="var(--ink-soft)">${lab}</text>`; }
+    else g += `<text x="${x.toFixed(1)}" y="160" font-size="10" text-anchor="middle" fill="var(--ink)">${wk[new Date(d.date + 'T12:00:00').getDay()]}</text><text x="${x.toFixed(1)}" y="172" font-size="8.5" text-anchor="middle" fill="var(--ink-soft)">${Number(d.date.substring(8))}</text>`;
+    const tip = [d.date, m ? m.emoji + ' ' + m.label : '', d.exercise ? '運動' : '', d.entries ? d.entries + ' 則紀錄' : '', d.weight != null ? d.weight.toFixed(2) + ' kg' : '', d.bodyFat != null ? '體脂 ' + d.bodyFat + '%' : ''].filter(Boolean).join('｜');
+    g += `<rect x="${(pl + cw * i).toFixed(1)}" y="2" width="${cw.toFixed(1)}" height="${H - 24}" fill="transparent"><title>${escapeHtml(tip)}</title></rect>`;
+  });
+  if (wd.length) {
+    const idx = d => days.indexOf(d);
+    const path = wd.map((d, k) => (k ? 'L' : 'M') + cx(idx(d)).toFixed(1) + ' ' + wY(d.weight).toFixed(1)).join(' ');
+    g += `<path d="${path}" fill="none" stroke="#C9705E" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+    wd.forEach(d => { g += `<circle cx="${cx(idx(d)).toFixed(1)}" cy="${wY(d.weight).toFixed(1)}" r="2.5" fill="#C9705E"/>`; });
+    g += `<text x="${pl - 3}" y="101" font-size="8" text-anchor="end" fill="var(--ink-soft)">${mx.toFixed(1)}</text><text x="${pl - 3}" y="142" font-size="8" text-anchor="end" fill="var(--ink-soft)">${mn.toFixed(1)}</text>`;
+  } else g += `<text x="${(pl + W - pr) / 2}" y="124" font-size="10" text-anchor="middle" fill="var(--ink-soft)">這段期間沒有體重資料</text>`;
+  return `<svg class="rv-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="心情、運動、紀錄、體重時間軸">${g}</svg>`;
+}
+function rvLastYearHtml_(ly) {
+  if (!ly) return '';
+  const m = ly.mood && DM_BY_CODE[ly.mood];
+  const bits = [];
+  if (m) bits.push(`${m.emoji} ${m.label}`);
+  if (ly.weight != null) bits.push(`⚖️ ${Number(ly.weight).toFixed(2)} kg` + (ly.bodyFat != null ? `（體脂 ${ly.bodyFat}%）` : ''));
+  const es = (ly.entries || []).map(e => `<div class="rv-ly-e"><span>${escapeHtml(e.category)}${e.time ? ' ' + escapeHtml(e.time) : ''}</span>${escapeHtml(e.text)}</div>`).join('');
+  const none = !bits.length && !es;
+  return `<div class="rv-ly"><div class="rv-ly-h">📅 去年今天・${escapeHtml(ly.date)}</div>${none ? '<div class="empty-state" style="padding:6px 0;">去年的今天沒有留下紀錄</div>' : `<div class="rv-ly-b">${bits.join('　')}</div>${es}`}</div>`;
+}
+
+/* ================= v3：資料中心 ================= */
+let hubInfo_ = null;
+async function loadDataHub_() {
+  const box = document.getElementById('hubBackupInfo'); if (!box || !checkConfig()) return;
+  try {
+    const res = await fetch(`${CONFIG.GAS_URL}?action=getDataHubInfo`, { cache: 'no-store' });
+    const info = await res.json();
+    if (!info || info.error || info.ok === false) throw new Error('讀取失敗');
+    hubInfo_ = info; renderDataHub_();
+  } catch (err) { box.innerHTML = '<div class="empty-state" style="padding:8px 0;cursor:pointer;" onclick="loadDataHub_()">讀取失敗，點這裡再試一次</div>'; }
+}
+function hubAgo_(ts) {
+  const d = (Date.now() - ts) / 86400000;
+  if (d < 1) { const h = Math.floor(d * 24); return h < 1 ? '剛剛' : h + ' 小時前'; }
+  return Math.floor(d) + ' 天前';
+}
+function renderDataHub_() {
+  const info = hubInfo_, b = info.backup || {}, alerts = [];
+  const bad = (k, name) => { const e = b[k]; if (e && e.ok === false) alerts.push(`<div class="hub-alert bad">❌ 上次${name}失敗（${escapeHtml(e.at)}）：${escapeHtml(e.error || '未知原因')}</div>`); };
+  bad('file', '獨立檔案備份'); bad('sheet', '試算表備份');
+  const f = b.fileOk;
+  if (!f) alerts.push('<div class="hub-alert">⚠️ 還沒有成功的獨立檔案備份，建議現在備份一次。</div>');
+  else if (Date.now() - f.ts > 14 * 86400000) alerts.push(`<div class="hub-alert">⚠️ 已經 ${Math.floor((Date.now() - f.ts) / 86400000)} 天沒有成功的獨立檔案備份。</div>`);
+  if (info.autoTrigger === false) alerts.push('<div class="hub-alert">⚠️ 還沒有設定自動備份。到 Apps Script 編輯器執行一次 <b>setupBackupTriggers</b>，每週日凌晨會自動備份，失敗會寄信給你。</div>');
+  document.getElementById('hubAlerts').innerHTML = alerts.join('');
+  const row = (l, v) => `<div class="hub-row"><b>${l}</b><span class="hub-v">${v}</span></div>`;
+  const fileTxt = f ? `${escapeHtml(f.at)}（${hubAgo_(f.ts)}）${f.fileUrl ? ` <a href="${escapeHtml(f.fileUrl)}" target="_blank" rel="noopener">開啟</a>` : ''}` : '還沒有備份過';
+  const sh = b.sheetOk;
+  const auto = info.autoTrigger === true ? '已設定（每週日凌晨）' : (info.autoTrigger === false ? '尚未設定' : '無法判斷');
+  let exp = info.lastExportAt || '';
+  try { const l = Number(localStorage.getItem('lifelog_hub_export_at')) || 0; if (l && !exp) exp = fmtDate(new Date(l)); } catch (e) {}
+  document.getElementById('hubBackupInfo').innerHTML =
+    row('📦 獨立檔案備份', fileTxt) + row('💾 試算表內備份', sh ? `${escapeHtml(sh.at)}（${hubAgo_(sh.ts)}）` : '還沒有備份過') +
+    row('⏰ 自動備份', auto) + row('⬇️ 上次匯出', exp ? escapeHtml(exp) : '還沒有匯出過');
+  document.getElementById('hubDatasetList').innerHTML = (info.datasets || []).map(d =>
+    `<div class="hub-ds"><div>${escapeHtml(d.label)}<span>${d.rows} 筆</span></div><button onclick="hubExportCsv_('${d.key}')">CSV</button></div>`).join('');
+}
+async function hubBackup_(action) { await runBackup(action); loadDataHub_(); }
+async function hubFetchExport_(names) {
+  const res = await fetch(`${CONFIG.GAS_URL}?action=exportAllData${names ? '&names=' + encodeURIComponent(names) : ''}`, { cache: 'no-store' });
+  const data = await res.json();
+  if (!data || data.ok === false || data.error) throw new Error((data && (data.message || data.error)) || '匯出失敗');
+  return data;
+}
+function hubDownload_(name, text, mime) {
+  const blob = new Blob([text], { type: mime });
+  const url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+function hubMarkExported_() {
+  const now = String(Date.now());
+  try { localStorage.setItem('lifelog_hub_export_at', now); if (typeof TICKET_EXPORT_KEY !== 'undefined') localStorage.setItem(TICKET_EXPORT_KEY, now); if (typeof QUOTE_EXPORT_KEY !== 'undefined') localStorage.setItem(QUOTE_EXPORT_KEY, now); } catch (e) {}
+}
+async function hubExportAll_() {
+  const btn = document.getElementById('hubExportAllBtn'); if (btn.disabled) return;
+  btn.disabled = true; const old = btn.textContent; btn.textContent = '匯出中…';
+  try {
+    const data = await hubFetchExport_('');
+    hubDownload_('lifelog_all_' + fmtDate(new Date()).replace(/-/g, '') + '.json', JSON.stringify(data, null, 1), 'application/json;charset=utf-8');
+    hubMarkExported_(); showToast(`已匯出全部，共 ${data.totalRows} 筆 📦`); loadDataHub_();
+  } catch (err) { showToast('匯出失敗：' + (err && err.message ? err.message : '網路異常'), 3200); }
+  finally { btn.disabled = false; btn.textContent = old; }
+}
+async function hubExportCsv_(key) {
+  try {
+    const data = await hubFetchExport_(key), sh = data.sheets[key];
+    if (!sh) { showToast('這個資料集沒有內容'); return; }
+    const csv = '\ufeff' + [sh.headers].concat(sh.rows).map(r => r.map(csvCell_).join(',')).join('\r\n');
+    hubDownload_(key + '_' + fmtDate(new Date()).replace(/-/g, '') + '.csv', csv, 'text/csv;charset=utf-8');
+    hubMarkExported_(); showToast(`已匯出 ${sh.label}（${sh.rows.length} 筆）📄`); loadDataHub_();
+  } catch (err) { showToast('匯出失敗：' + (err && err.message ? err.message : '網路異常'), 3200); }
 }
 </script>
 </body>
