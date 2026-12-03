@@ -3256,6 +3256,12 @@ function localizeErrorText_(msg) {
   return s;
 }
 function showAlert(message) {
+  // 簡短的提示／錯誤（一行內）用 toast，不打斷操作；比較長或多行的訊息才用對話框，確保看得完
+  const plain = localizeErrorText_(message);
+  if (plain && String(plain).length <= 60 && String(plain).indexOf('\n') === -1) {
+    showToast(String(plain), Math.min(5200, 2600 + String(plain).length * 55));
+    return Promise.resolve();
+  }
   return new Promise(resolve => {
     const overlay = document.getElementById('appModalOverlay');
     document.getElementById('appModalMessage').textContent = localizeErrorText_(message);
@@ -5410,7 +5416,7 @@ async function postJSON(bodyObj, timeoutMs) {
 /* ================= 離線暫存佇列 ================= */
 // 沒網路時新增紀錄不會直接失敗消失：先存在裝置本機，恢復連線後自動補送出去
 const OFFLINE_QUEUE_KEY = 'lifelog_offline_queue';
-let offlineSyncing = false;
+let offlineSyncing = false, offlineLastError_ = '';
 
 function getOfflineQueue() {
   try {
@@ -5445,7 +5451,7 @@ function renderOfflineBadge() {
     badge.textContent = '🔄 同步離線紀錄中…';
   } else if (queue.length) {
     badge.style.display = 'flex';
-    badge.textContent = `📴 ${queue.length} 筆待同步，點我重試`;
+    badge.textContent = offlineLastError_ ? `⚠️ ${queue.length} 筆待同步（${offlineLastError_}），點我重試` : `📴 ${queue.length} 筆待同步，點我重試`;
   } else {
     badge.style.display = 'none';
   }
@@ -5473,6 +5479,7 @@ async function flushOfflineQueue() {
     }
   }
   offlineSyncing = false;
+  offlineLastError_ = stoppedReason ? String(stoppedReason).slice(0, 18) : '';
   renderOfflineBadge();
   if (!stoppedReason) {
     await loadEntries();
@@ -9958,7 +9965,8 @@ const SEARCH_FILTERS = [
   { key: 'photo', label: '照片' },
   { key: 'ticket', label: '票根' },
   { key: 'stock', label: '股票' },
-  { key: 'period', label: '經期' }
+  { key: 'period', label: '經期' },
+  { key: 'quote', label: '名言' }
 ];
 let currentSearchResults = null;
 let searchFilter = 'all';
@@ -10031,9 +10039,9 @@ function renderSearchResults() {
   const r = currentSearchResults;
   if (!r) { area.innerHTML = ''; return; }
   const life = r.life || [], exercise = r.exercise || [],
-        photo = r.photo || [], ticket = r.ticket || [], stock = r.stock || [], period = r.period || [];
-  const counts = { life: life.length, exercise: exercise.length, photo: photo.length, ticket: ticket.length, stock: stock.length, period: period.length };
-  const total = life.length + exercise.length + photo.length + ticket.length + stock.length + period.length;
+        photo = r.photo || [], ticket = r.ticket || [], stock = r.stock || [], period = r.period || [], quote = r.quote || [];
+  const counts = { life: life.length, exercise: exercise.length, photo: photo.length, ticket: ticket.length, stock: stock.length, period: period.length, quote: quote.length };
+  const total = life.length + exercise.length + photo.length + ticket.length + stock.length + period.length + quote.length;
 
   if (!total) {
     area.innerHTML = `
@@ -10091,6 +10099,17 @@ function renderSearchResults() {
     box.className = 'ticket-wall-list';
     ticket.forEach(t => box.appendChild(renderSearchTicketCard(t)));
     list.appendChild(box);
+  }
+  if (show('quote') && quote.length) {
+    list.appendChild(searchSectionHeader('💬 名言', quote.length));
+    quote.forEach(q => {
+      const d = document.createElement('div');
+      d.className = 'search-jump-link';
+      d.style.cssText = 'display:block;padding:10px 12px;line-height:1.6;white-space:normal;';
+      d.innerHTML = `${escapeHtml(q.text)}${(q.author || q.book) ? `<div style="font-size:12px;opacity:.7;margin-top:2px;">— ${escapeHtml([q.author, q.book].filter(Boolean).join('《')) }${q.author && q.book ? '》' : ''}</div>` : ''}`;
+      d.onclick = () => { closeSearchUI(); switchTab('page-quotes'); };
+      list.appendChild(d);
+    });
   }
   if (show('photo') && photo.length) {
     list.appendChild(searchSectionHeader('📷 照片', photo.length));
@@ -11830,14 +11849,20 @@ async function submitQuoteBatch() {
 }
 async function deleteQuoteItem(id) {
   const q = quotesCache_.find(x => x.id === id);
-  let preview = q ? q.text.replace(/\s+/g, ' ') : '';
-  if (preview.length > 40) preview = preview.slice(0, 40) + '…';
-  if (!(await showConfirm((preview ? '「' + preview + '」' : '這一句') + ' 會先移到「最近刪除」，保留 7 天，期間可以還原；首頁名言的輪替也會跟著變動。確定要刪除嗎？', { title: '刪除這一句名言佳句？', okText: '確定刪除', cancelText: '先不要' }))) return;
   try {
     if (quoteEditingId_ === id) { quoteEditingId_ = null; quoteEditDraft_ = null; }
     const result = await postJSON({ action: 'deleteQuote', id, expectedText: q ? q.text : undefined });
     if (result && (result.error || result.ok === false)) throw new Error(result.error || result.message);
-    showToast('已移到最近刪除（保留 7 天）🗑️');
+    showUndoToast('已刪除這一句（保留 7 天）', async () => {
+      try {
+        const r = await postJSON({ action: 'restoreQuote', id });
+        if (r && (r.error || r.ok === false)) throw new Error(r.error || r.message);
+        showToast('已還原 ↩');
+        await loadQuotesPage();
+        if (quoteTrashOpen_) loadQuoteTrash_();
+        loadTodayQuote();
+      } catch (err) { alert('還原失敗：' + err.message + '。可以到「最近刪除」再試一次'); }
+    }, 7000);
     await loadQuotesPage();
     if (quoteTrashOpen_) loadQuoteTrash_();
     loadTodayQuote();
@@ -12370,6 +12395,90 @@ async function hubExportCsv_(key) {
     hubMarkExported_(); showToast(`已匯出 ${sh.label}（${sh.rows.length} 筆）📄`); loadDataHub_();
   } catch (err) { showToast('匯出失敗：' + (err && err.message ? err.message : '網路異常'), 3200); }
 }
+</script>
+
+<script>
+/* ================= v3：Android 返回鍵／手勢 =================
+ * 每個彈窗、子畫面、換頁都對應一筆瀏覽歷史；返回＝關掉最上面那層，或回到上一頁。
+ * 什麼都沒開、也沒換過頁，才交給系統（離開 App）。
+ * 只有「使用者剛點過畫面」時才會新增歷史（Chrome 會略過沒有互動就新增的歷史，避免數量對不上）。
+ */
+(function () {
+  const stack = [];      // 開著的彈窗／子畫面（最上面的最先關）
+  const pageStack = [];  // 換過的頁面（返回＝回到上一頁）
+  let skip = 0, silent = false;
+  const $ = id => document.getElementById(id);
+  const userActive = () => { try { return navigator.userActivation ? navigator.userActivation.isActive : true; } catch (e) { return true; } };
+  try { history.replaceState({ ll: 'base' }, ''); } catch (e) {}
+  function pushEntry() { try { history.pushState({ ll: 1 }, ''); return true; } catch (e) { return false; } }
+  function dropEntry() { skip++; try { history.back(); } catch (e) { skip--; } }
+  function open(name, closer) {
+    if (stack.some(x => x.name === name) || !userActive()) return;
+    if (pushEntry()) stack.push({ name: name, closer: closer });
+  }
+  function closed(name) {
+    const i = stack.findIndex(x => x.name === name);
+    if (i === -1) return;
+    stack.splice(i, 1); dropEntry();
+  }
+
+  window.addEventListener('popstate', () => {
+    if (skip > 0) { skip--; return; }
+    if (stack.length) { const e = stack.pop(); try { e.closer(); } catch (err) {} return; }
+    if (pageStack.length) {
+      const prev = pageStack.pop();
+      silent = true; try { window.switchTab(prev); } finally { silent = false; }
+    }
+  });
+
+  // 以「class 有沒有 show」判斷開關的彈窗
+  const isOpen = el => el.classList.contains('show');
+  [
+    ['appModalOverlay', () => { const b = $('appModalCancelBtn') || $('appModalOkBtn'); if (b) b.click(); else $('appModalOverlay').classList.remove('show'); }],
+    ['moreMenuOverlay', () => closeMoreMenu()],
+    ['settingsOverlay', () => { if (isOpen($('settingsOverlay'))) toggleSettings(); }],
+    ['batchOverlay', () => closeBatchModal()],
+    ['photoLightbox', () => closePhotoLightbox()],
+    ['onboardingOverlay', () => toggleOnboarding(false)],
+    ['searchBar', () => closeSearchUI()],
+    ['fabBackdrop', () => closeFabMenu()]
+  ].forEach(def => {
+    const el = $(def[0]); if (!el) return;
+    new MutationObserver(() => {
+      const tracked = stack.some(x => x.name === def[0]);
+      if (isOpen(el) && !tracked) open(def[0], def[1]);
+      else if (!isOpen(el) && tracked) closed(def[0]);
+    }).observe(el, { attributes: true, attributeFilter: ['class'] });
+  });
+
+  // 換頁：記住上一頁；回到「剛離開的那一頁」時視為返回，不重複堆疊
+  const origSwitch = window.switchTab;
+  window.switchTab = function (pageId) {
+    const cur = document.querySelector('.page.active'), curId = cur ? cur.id : null;
+    const r = origSwitch.apply(this, arguments);
+    if (!silent && curId && curId !== pageId) {
+      if (curId === 'page-fit') closed('fitSub');
+      if (curId === 'page-log') closed('editEntry');
+      if (pageStack.length && pageStack[pageStack.length - 1] === pageId) { pageStack.pop(); dropEntry(); }
+      else if (userActive() && pushEntry()) pageStack.push(curId);
+    }
+    return r;
+  };
+
+  // 健身頁的子畫面（進階、體重明細）：返回＝回健身首頁
+  ['showFitAdvanced', 'showBodyDetail'].forEach(fn => {
+    const o = window[fn]; if (typeof o !== 'function') return;
+    window[fn] = function () { const r = o.apply(this, arguments); open('fitSub', () => window.showFitHome()); return r; };
+  });
+  const origHome = window.showFitHome;
+  if (typeof origHome === 'function') window.showFitHome = function () { closed('fitSub'); return origHome.apply(this, arguments); };
+
+  // 編輯紀錄：返回＝取消編輯（已經不在編輯狀態就什麼都不做，避免清掉正在打的內容）
+  const origEdit = window.editEntry;
+  if (typeof origEdit === 'function') window.editEntry = function () { const r = origEdit.apply(this, arguments); open('editEntry', () => { if (editingEntryId) cancelEditEntry(); }); return r; };
+  const origCancel = window.cancelEditEntry;
+  if (typeof origCancel === 'function') window.cancelEditEntry = function () { closed('editEntry'); return origCancel.apply(this, arguments); };
+})();
 </script>
 </body>
 </html>
