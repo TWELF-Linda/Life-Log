@@ -3,9 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="color-scheme" content="light dark">
+<meta name="color-scheme" content="light">
 <title>生活手帳</title>
 <link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
 <meta name="theme-color" content="#FF8C7A">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -38,21 +39,6 @@
     --accent:#FF8C7A;
     --accent-dark:#F0715E;
   }
-  html.dark-mode{
-    color-scheme: dark;
-    --bg:#1E1B18;
-    --card:#2A2521;
-    --ink:#F0E9E1;
-    --ink-soft:#B0A599;
-    --line:#3D362F;
-    --input-bg:#332D27;
-
-    --coral:#FF8C7A;
-    --coral-dark:#FFA894;
-  }
-  html.dark-mode #configWarning{background:#4a2020;color:#f5c6c6;}
-  html.dark-mode .empty-state{color:var(--ink-soft);}
-  html.dark-mode img{opacity:.92;}
   *{box-sizing:border-box;}
   body{
     margin:0;
@@ -151,7 +137,6 @@
   .record-hub-item .rh-sub{font-size:11px;color:var(--ink-soft);margin-top:3px;min-height:14px;}
   .record-hub-item .rh-badge{position:absolute;top:8px;right:8px;font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:10px;background:var(--input-bg);color:var(--ink-soft);}
   .record-hub-item .rh-badge.done{background:#DCEFD6;color:#3E6B34;}
-  html.dark-mode .record-hub-item .rh-badge.done{background:#2F4A2B;color:#BFE5B5;}
   .rh-primary{grid-column:1/-1;display:flex;align-items:center;gap:14px;text-align:left;padding:16px 18px;
     background:linear-gradient(135deg,var(--card),var(--input-bg));}
   .rh-primary .rh-icon{margin:0;width:56px;height:56px;font-size:26px;flex:none;}
@@ -302,6 +287,26 @@
   .cta-record-btn:active{transform:scale(0.97);}
 
   .quick-add-card{position:relative;}
+  /* ---- 快速紀錄模式（#quick / ?view=quick）：只留輸入區，其他全部藏起來 ---- */
+  body.quick-mode #tabbarContainer{display:none !important;}
+  body.quick-mode .page{display:none !important;}
+  body.quick-mode #page-log{display:block !important;}
+  body.quick-mode #page-log > *:not(#quickAddCard):not(#quickModeBar){display:none !important;}
+  body.quick-mode #quickAddCard{display:block !important;}
+  body.quick-mode #quickAddCollapseBtn{display:none !important;}
+  #quickModeBar{display:none;}
+  body.quick-mode #quickModeBar{display:block !important;margin-bottom:12px;}
+  .qm-title{font-family:'Chiron GoRound TC';font-size:20px;font-weight:800;color:var(--ink);}
+  .qm-sub{font-size:12.5px;color:var(--ink-soft);margin:4px 0 12px;}
+  .qm-btns{display:flex;gap:10px;margin-bottom:12px;}
+  .qm-btn{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:14px 6px;font-size:26px;cursor:pointer;font-family:inherit;}
+  .qm-btn span{font-size:13px;font-weight:700;color:var(--ink);}
+  .qm-btn:active{transform:scale(.96);background:var(--input-bg);}
+  .qm-close{background:none;border:none;color:var(--ink-soft);font-size:12.5px;font-weight:700;cursor:pointer;padding:6px 0;font-family:inherit;}
+  #quickDoneOverlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;display:none;align-items:center;justify-content:center;padding:20px;}
+  #quickDoneOverlay.show{display:flex;}
+  .qm-done-card{background:var(--card);border-radius:20px;padding:28px 22px;text-align:center;max-width:320px;width:100%;}
+  .qm-done-title{font-family:'Chiron GoRound TC';font-size:18px;font-weight:800;margin-top:8px;}
   .quick-add-collapse{
     position:absolute;top:14px;right:14px;background:none;border:none;
     color:var(--ink-soft);font-size:12px;cursor:pointer;padding:6px;min-height:24px;
@@ -311,9 +316,7 @@
     background:linear-gradient(135deg,#F3EEFC,#FCEEF6);
     border:1px solid #E4D6F5;border-radius:20px;padding:16px 18px;margin-bottom:16px;
   }
-  html.dark-mode .memory-preview-card{background:linear-gradient(135deg,#2A2438,#332734);border-color:#453A55;}
   .mp-header{font-size:13.5px;font-weight:700;color:#7A5FB0;margin-bottom:6px;display:flex;align-items:center;gap:6px;}
-  html.dark-mode .mp-header{color:#C9A6E8;}
   .mp-line{font-size:14px;color:var(--ink);margin-bottom:4px;line-height:1.5;}
   .mp-stats{font-size:12px;color:var(--ink-soft);margin-bottom:10px;}
   .mp-empty{font-size:13px;color:var(--ink-soft);margin-bottom:10px;line-height:1.6;}
@@ -321,7 +324,6 @@
     background:none;border:1.5px solid #C9A6E8;color:#7A5FB0;border-radius:16px;
     padding:6px 14px;font-size:12px;font-weight:700;cursor:pointer;min-height:32px;
   }
-  html.dark-mode .mp-view-btn{color:#C9A6E8;}
 
   /* ---- 工具箱 ---- */
   .tool-row{
@@ -1535,7 +1537,6 @@
 .hub-row b{font-weight:600;color:var(--ink);} .hub-row .hub-v{text-align:right;color:var(--ink-soft);}
 .hub-alert{font-size:12.5px;line-height:1.6;border-radius:10px;padding:8px 10px;margin-bottom:8px;background:#FFF3E3;color:#9A5B13;}
 .hub-alert.bad{background:#FDE8E4;color:#A33C2B;}
-html.dark-mode .hub-alert{background:#3A2F1E;color:#F0C48A;} html.dark-mode .hub-alert.bad{background:#40262A;color:#F0A39A;}
 .hub-btns{display:flex;gap:8px;margin:10px 0;} .hub-btns .gen-btn{flex:1;}
 .hub-ds{display:flex;justify-content:space-between;align-items:center;font-size:13px;padding:6px 0;border-bottom:1px solid var(--line);}
 .hub-ds:last-child{border-bottom:none;} .hub-ds span{color:var(--ink-soft);font-size:12px;margin-left:6px;}
@@ -1602,30 +1603,13 @@ html.dark-mode .hub-alert{background:#3A2F1E;color:#F0C48A;} html.dark-mode .hub
     <button class="settings-close" onclick="toggleSettings()">✕</button>
   </div>
   <div class="settings-tabs settings-tabs-scroll">
-    <button class="settings-tab-btn active" id="stabAppearance" onclick="switchSettingsTab('appearance')">🎨 外觀</button>
-    <button class="settings-tab-btn" id="stabNav" onclick="switchSettingsTab('nav')">🧭 導航</button>
+    <button class="settings-tab-btn active" id="stabNav" onclick="switchSettingsTab('nav')">🧭 導航</button>
     <button class="settings-tab-btn" id="stabData" onclick="switchSettingsTab('data')">💾 資料</button>
     <button class="settings-tab-btn" id="stabCats" onclick="switchSettingsTab('cats')">🏷️ 分類</button>
     <button class="settings-tab-btn" id="stabAccount" onclick="switchSettingsTab('account')">👤 帳號</button>
     <button class="settings-tab-btn" id="stabOther" onclick="switchSettingsTab('other')">⋯ 其他</button>
   </div>
   <div class="settings-body">
-
-    <div id="settingsPageAppearance">
-      <div class="card">
-        <div class="tool-row">
-          <div>
-            <div class="tool-name">🌙 深色模式</div>
-            <div class="tool-desc">預設一律使用淺色，不會再跟著手機系統設定自動變黑</div>
-          </div>
-          <label class="dm-switch">
-            <input type="checkbox" id="darkModeToggle" onchange="toggleDarkMode(this.checked)">
-            <span class="dm-slider"></span>
-          </label>
-        </div>
-        <div class="tool-desc" style="margin-top:10px;">⚠️ 這個開關只在這次瀏覽期間有效，重新整理頁面會回到淺色，之後想要記住設定可以再跟我說。</div>
-      </div>
-    </div>
 
     <div id="settingsPageNav" style="display:none;">
       <div class="card">
@@ -1724,6 +1708,20 @@ html.dark-mode .hub-alert{background:#3A2F1E;color:#F0C48A;} html.dark-mode .hub
       </div>
 
       <div class="card">
+        <div class="tool-name" style="margin-bottom:2px;">🔔 提醒通知</div>
+        <div class="tool-desc" style="margin-bottom:10px;">每天提醒時間檢查今天有沒有紀錄，沒有就推到手機；經期將近、週彙整可以生成時也會提醒。LINE 已經設定好時用 LINE 推播，否則寄 email（手機 Gmail 會跳通知）。</div>
+        <div id="reminderStatus" style="font-size:12px;color:var(--ink-soft);line-height:1.7;margin-bottom:10px;">讀取中…</div>
+        <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap;">
+          <span style="font-size:13px;font-weight:700;">提醒時間</span>
+          <input type="number" id="reminderHourInput" min="0" max="23" step="1" style="width:64px;background:var(--input-bg);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13px;color:var(--ink);font-family:inherit;">
+          <span style="font-size:13px;">點（0–23）</span>
+          <button class="tool-btn" onclick="saveReminderHour()">儲存時間</button>
+        </div>
+        <button class="gen-btn" style="width:100%;" onclick="setupReminderTriggers()">建立／更新提醒觸發器</button>
+        <div id="reminderTriggerResult" style="margin-top:8px;"></div>
+      </div>
+
+      <div class="card">
         <div class="tool-row">
           <div>
             <div class="tool-name">❔ 使用教學</div>
@@ -1744,7 +1742,7 @@ html.dark-mode .hub-alert{background:#3A2F1E;color:#F0C48A;} html.dark-mode .hub
         <div class="tool-row">
           <div>
             <div class="tool-name">🔗 App 網址</div>
-            <div class="tool-desc">設定後，每日提醒信、週彙整提醒信才會附上可以直接點的連結；請填瀏覽器網址列上看到的完整網址</div>
+            <div class="tool-desc">設定後，提醒（LINE 推播或 email）才會附上可以直接點的連結；請填瀏覽器網址列上看到的完整網址</div>
           </div>
         </div>
         <div style="display:flex;gap:8px;margin-top:2px;">
@@ -1879,6 +1877,26 @@ html.dark-mode .hub-alert{background:#3A2F1E;color:#F0C48A;} html.dark-mode .hub
 
     <!-- 第三區：主要 CTA -->
     <button class="cta-record-btn" id="ctaRecordBtn" onclick="expandQuickAddCard()">＋ 記一筆</button>
+
+    <div id="quickModeBar">
+      <div class="qm-title">⚡ 快速記一筆</div>
+      <div class="qm-sub">打開就能寫，記完可以直接關掉</div>
+      <div class="qm-btns">
+        <button class="qm-btn" onclick="quickFocus_('log')">📝<span>寫一筆</span></button>
+        <button class="qm-btn" onclick="quickFocus_('mood')">💭<span>心情</span></button>
+        <button class="qm-btn" onclick="quickFocus_('photo')">📷<span>拍照</span></button>
+      </div>
+      <button class="qm-close" onclick="exitQuickMode()">✕ 關閉快速紀錄</button>
+    </div>
+
+    <div id="quickDoneOverlay">
+      <div class="qm-done-card">
+        <div style="font-size:40px;">✅</div>
+        <div class="qm-done-title">已記好囉</div>
+        <button class="gen-btn" style="width:100%;margin-top:12px;" onclick="hideQuickDone_();quickFocus_('log')">再記一筆</button>
+        <button class="submit-btn" style="width:100%;margin-top:8px;" onclick="hideQuickDone_();exitQuickMode()">關閉</button>
+      </div>
+    </div>
 
     <div class="card quick-add-card" id="quickAddCard" style="display:none;">
       <button class="quick-add-collapse" id="quickAddCollapseBtn" onclick="collapseQuickAddCard()">收起 ✕</button>
@@ -3391,12 +3409,37 @@ function toggleOnboarding(show) {
   document.getElementById('onboardingOverlay').classList.toggle('show', show);
 }
 function quickRecord() {
+  document.body.classList.add('quick-mode');
   switchTab('page-log');
   expandQuickAddCard();
   setTimeout(() => {
     const ta = document.getElementById('textInput');
     if (ta) { ta.scrollIntoView({ behavior: 'smooth', block: 'center' }); ta.focus(); }
   }, 80);
+}
+// 離開快速紀錄模式：回到一般首頁（網址的 #quick 也一併清掉，避免重新整理又跳回快速模式）
+function exitQuickMode() {
+  document.body.classList.remove('quick-mode');
+  if (location.hash === '#quick') history.replaceState(null, '', location.pathname + location.search);
+  switchTab('page-log');
+}
+// 快速紀錄模式的三個大按鈕：都留在輸入卡片裡，不跳去別的分頁
+function quickFocus_(kind) {
+  if (kind === 'mood') {
+    const mr = document.getElementById('moodRow');
+    if (mr) mr.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  } else if (kind === 'photo') {
+    const el = document.getElementById('fileInput');
+    if (el) el.click();
+  }
+  const ta = document.getElementById('textInput');
+  if (ta) ta.focus();
+}
+function showQuickDone_() {
+  document.getElementById('quickDoneOverlay').classList.add('show');
+}
+function hideQuickDone_() {
+  document.getElementById('quickDoneOverlay').classList.remove('show');
 }
 
 // 快速新增選單：手指最順手的兩個放最上面（一般紀錄／拍照記錄），其餘依常用度排列
@@ -3907,7 +3950,7 @@ function toggleSettings() {
   const overlay = document.getElementById('settingsOverlay');
   const isOpen = overlay.classList.contains('show');
   overlay.classList.toggle('show', !isOpen);
-  if (!isOpen) switchSettingsTab('appearance');
+  if (!isOpen) switchSettingsTab('nav');
 }
 // 健身頁也拆成三個子分頁，一樣是為了避免卡片全部疊在一起要滑很久
 function switchFitSubTab(tab) {
@@ -4122,13 +4165,11 @@ async function loadStockHome() {
   } catch (err) {}
 }
 function switchSettingsTab(tab) {
-  document.getElementById('settingsPageAppearance').style.display = tab === 'appearance' ? 'block' : 'none';
   document.getElementById('settingsPageNav').style.display = tab === 'nav' ? 'block' : 'none';
   document.getElementById('settingsPageData').style.display = tab === 'data' ? 'block' : 'none';
   document.getElementById('settingsPageCats').style.display = tab === 'cats' ? 'block' : 'none';
   document.getElementById('settingsPageAccount').style.display = tab === 'account' ? 'block' : 'none';
   document.getElementById('settingsPageOther').style.display = tab === 'other' ? 'block' : 'none';
-  document.getElementById('stabAppearance').classList.toggle('active', tab === 'appearance');
   document.getElementById('stabNav').classList.toggle('active', tab === 'nav');
   document.getElementById('stabData').classList.toggle('active', tab === 'data');
   document.getElementById('stabCats').classList.toggle('active', tab === 'cats');
@@ -4136,11 +4177,8 @@ function switchSettingsTab(tab) {
   document.getElementById('stabOther').classList.toggle('active', tab === 'other');
   if (tab === 'nav') loadTabOrderSettings();
   if (tab === 'cats') renderCatManagerList();
-  if (tab === 'other') loadAISettings();
+  if (tab === 'other') { loadAISettings(); loadReminderSettings(); }
   if (tab === 'data') loadDataHub_();
-}
-function toggleDarkMode(on) {
-  document.documentElement.classList.toggle('dark-mode', on);
 }
 async function runHealthCheck() {
   const area = document.getElementById('healthCheckResult');
@@ -4254,6 +4292,58 @@ async function saveSiteUrl() {
     area.innerHTML = `<div class="tool-result-box">${val ? '網址已儲存 ✨ 之後的提醒信會附上連結' : '已清空，之後的提醒信不會附連結'}</div>`;
   } catch (err) {
     area.innerHTML = `<div class="tool-result-box">儲存失敗：${escapeHtml(err.message)}</div>`;
+  }
+}
+// ---------- 提醒通知 ----------
+async function loadReminderSettings() {
+  const statusEl = document.getElementById('reminderStatus');
+  try {
+    const res = await fetch(`${CONFIG.GAS_URL}?action=getReminderStatus`, { cache: 'no-store' });
+    const result = await res.json();
+    if (result.error || result.ok === false) { statusEl.textContent = '無法載入提醒設定'; return; }
+    renderReminderStatus_(result);
+  } catch (err) {
+    statusEl.textContent = '無法載入提醒設定：' + err.message;
+  }
+}
+function renderReminderStatus_(result) {
+  const statusEl = document.getElementById('reminderStatus');
+  const hourInput = document.getElementById('reminderHourInput');
+  if (hourInput) hourInput.value = result.reminderHour;
+  const channel = result.lineConfigured ? '✅ LINE 推播已設定（會推到手機）'
+    : (result.emailConfigured ? '📧 尚未設定 LINE，會改寄 email（手機 Gmail 會跳通知）' : '⚠️ LINE 與 email 都還沒設定，提醒送不出去');
+  const trig = result.triggers;
+  const trigText = (trig.dailyReminder && trig.periodReminder && trig.weeklyReminder)
+    ? `✅ 提醒觸發器已建立（每天 ${result.reminderHour}:00、每週日 ${result.reminderHour}:00）`
+    : '⚠️ 提醒觸發器還沒建立，請按下面按鈕建立';
+  statusEl.innerHTML = channel + '<br>' + trigText;
+}
+async function saveReminderHour() {
+  const hourInput = document.getElementById('reminderHourInput');
+  const area = document.getElementById('reminderTriggerResult');
+  const hour = Number(hourInput.value);
+  area.innerHTML = '<div class="tool-result-box">儲存中…</div>';
+  try {
+    const res = await fetch(CONFIG.GAS_URL, { method: 'POST', body: JSON.stringify({ action: 'saveReminderHour', hour }) });
+    const result = await res.json();
+    if (result.error || result.ok === false) throw new Error(result.message || result.error || '儲存失敗');
+    renderReminderStatus_(result);
+    area.innerHTML = `<div class="tool-result-box">提醒時間已改成每天 ${result.hour}:00，觸發器已按新時間重建 ✅</div>`;
+  } catch (err) {
+    area.innerHTML = `<div class="tool-result-box">儲存失敗：${escapeHtml(err.message)}</div>`;
+  }
+}
+async function setupReminderTriggers() {
+  const area = document.getElementById('reminderTriggerResult');
+  area.innerHTML = '<div class="tool-result-box">建立中…</div>';
+  try {
+    const res = await fetch(CONFIG.GAS_URL, { method: 'POST', body: JSON.stringify({ action: 'setupReminderTriggers' }) });
+    const result = await res.json();
+    if (result.error || result.ok === false) throw new Error(result.message || result.error || '建立失敗');
+    renderReminderStatus_(result);
+    area.innerHTML = `<div class="tool-result-box">提醒觸發器已建立 ✅ 每天 ${result.hour}:00 檢查今天有沒有紀錄、經期將近提醒；每週日 ${result.hour}:00 週彙整提醒。</div>`;
+  } catch (err) {
+    area.innerHTML = `<div class="tool-result-box">建立失敗：${escapeHtml(err.message)}</div>`;
   }
 }
 async function runBackup(action) {
@@ -5542,6 +5632,8 @@ async function submitEntry() {
       showToast(isEdit ? pick(UPDATE_MSGS) : pick(SAVE_MSGS));
     }
     if (isEdit && wallReturn_) { pendingWallFlashId_ = editIdForFlash_; backToTicketWall_(); return; }
+    // 快速紀錄模式：存檔成功後跳出「已記好」確認，讓使用者決定再記一筆或直接關掉
+    if (document.body.classList.contains('quick-mode')) showQuickDone_();
     loadTodayOverview();
     await loadEntries();
     highlightSavedEntry_(isEdit ? editIdForFlash_ : (result && result.id));
@@ -12065,6 +12157,8 @@ function startApp() {
   }
 }
 function restoreLastTab_() {
+  const qp = new URLSearchParams(location.search);
+  if (qp.get('view') === 'quick') { quickRecord(); return; }
   if (location.hash === '#quick') { quickRecord(); return; }
   if (location.hash === '#today') { switchTab('page-log'); return; }
   try {
