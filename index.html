@@ -2200,6 +2200,22 @@
         <div id="siteUrlResult"></div>
       </div>
 
+      <div class="card" id="moneyBookCard">
+        <div class="tool-name" style="margin-bottom:2px;">🌸 小帳本整合</div>
+        <div class="tool-desc" style="margin-bottom:10px;">把票根實付、電費帳單、股息收入一鍵送到小帳本預填，並在首頁看本月摘要。同步密鑰只加密存在這台裝置本機、只由瀏覽器直連小帳本後端，絕不送到生活手帳後端，也不會出現在網址裡。</div>
+        <div class="field-label">小帳本前端網址</div>
+        <input type="url" id="mbFrontUrlInput" autocomplete="off" placeholder="https://…" style="width:100%;box-sizing:border-box;background:var(--input-bg);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13px;color:var(--ink);font-family:inherit;">
+        <div class="field-label">小帳本後端 Apps Script 網址</div>
+        <input type="url" id="mbBackendUrlInput" autocomplete="off" placeholder="https://script.google.com/…" style="width:100%;box-sizing:border-box;background:var(--input-bg);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13px;color:var(--ink);font-family:inherit;">
+        <div class="field-label">小帳本同步密鑰</div>
+        <input type="password" id="mbKeyInput" autocomplete="off" placeholder="輸入同步密鑰（留空＝不變更）" style="width:100%;box-sizing:border-box;background:var(--input-bg);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13px;color:var(--ink);font-family:inherit;">
+        <div style="display:flex;gap:8px;margin-top:12px;">
+          <button class="submit-btn" type="button" style="flex:1;" onclick="mbSaveSettings_()">儲存小帳本設定</button>
+          <button class="gen-btn" type="button" style="flex:1;" onclick="mbClearSettings_()">清除</button>
+        </div>
+        <div id="mbSettingsStatus" class="obs-box" aria-live="polite"></div>
+      </div>
+
       <div class="card">
         <div class="field-label" style="margin-top:0;">💛 關於</div>
         <div class="tool-desc">生活手帳 — 記錄日常、運動、經期、股票、電力與生活點滴的個人小工具。</div>
@@ -2327,6 +2343,16 @@
         <button type="button" class="hs-item" onclick="switchTab('page-photos')"><span class="hs-ic" data-icon="photo">🖼️</span><span>相片牆</span></button>
         <button type="button" class="hs-item" onclick="switchTab('page-calendar')"><span class="hs-ic" data-icon="calendar">📅</span><span>月曆</span></button>
         <button type="button" class="hs-item" onclick="dmOpenCalendarToday()"><span class="hs-ic" data-icon="smile">🙂</span><span>每日心情</span></button>
+      </div>
+    </div>
+
+    <!-- 小帳本整合卡 -->
+    <div class="card" id="moneyBookHomeCard" data-card-id="moneybook" data-card-name="🌸 小帳本">
+      <div class="field-label" style="margin-top:0;">🌸 小帳本</div>
+      <div id="mbHomeSummary" class="tool-desc" style="margin-bottom:10px;">開啟小帳本或快速記一筆；設定後端網址與同步密鑰後，這裡會顯示本月摘要。</div>
+      <div style="display:flex;gap:8px;">
+        <button class="gen-btn" type="button" style="flex:1;" onclick="mbOpenMoneyBook_()">開啟小帳本</button>
+        <button class="gen-btn" type="button" style="flex:1;" onclick="mbAddMoneyBook_()">＋ 記一筆</button>
       </div>
     </div>
 
@@ -3129,6 +3155,7 @@
           </div>
         </div>
         <button class="submit-btn" style="width:100%;margin-top:12px;" onclick="showStockAdvanced('record')">+ 記錄一筆交易</button>
+        <button class="gen-btn" type="button" style="width:100%;margin-top:8px;" onclick="mbSendDividend_()">🌸 送到小帳本（股息收入）</button>
       </div>
 
       <div class="card">
@@ -3457,7 +3484,7 @@ const CONFIG = {
   GOOGLE_CLIENT_ID: '452560318422-04mc4mnpn78924sll2eimm8cqo55k8kr.apps.googleusercontent.com'
 };
 
-const APP_VERSION = '2026-12-12.8';
+const APP_VERSION = '2026-12-12.8.1';
 const MIN_BACKEND_VERSION_ = '2026-12-12.5.3'; // 前端最低需求後端版（.6/.7/.8 為純前端介面優化，後端維持 .5.3 即可）
 let BACKEND_VERSION_ = '';
 /* ===== 介面優化第二批（.7）：統一線條圖示系統 =====
@@ -4101,6 +4128,198 @@ function clearAllLifelogStorage_() {
   try { photoDataCache_.clear(); } catch (e) {} // 私人照片 dataUrl 只放記憶體，登出就清掉
 }
 
+/* ===== 小帳本整合橋（.8.1，純前端）=====
+   - 設定（前端/後端網址、同步密鑰）只存本機 localStorage（lifelog_ 前綴，登出時一併清除）；
+     密鑰以 AES-GCM + 隨機裝置金鑰加密存放，絕不明文、絕不送生活手帳後端、絕不放進 URL。
+   - 送到小帳本：組深連結 ?action=add&... 開小帳本前端預填（imp 供小帳本端去重）。
+   - 本月摘要：瀏覽器直接 POST 小帳本 Apps Script（text/plain 避免 CORS preflight，比照 postJSON）。 */
+const MB_FRONT_KEY_ = 'lifelog_moneybook_front_url';
+const MB_BACKEND_KEY_ = 'lifelog_moneybook_backend_url';
+const MB_SECRET_KEY_ = 'lifelog_moneybook_key_enc';
+const MB_DEVICE_KEY_ = 'lifelog_moneybook_device_key';
+let mbSummaryCache_ = null; // { month, at, data } 只放記憶體
+let mbSummaryBusy_ = false;
+
+function mbGet_(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
+function mbValidHttpsUrl_(u) {
+  try { const x = new URL(String(u || '').trim()); return x.protocol === 'https:' ? x.href : ''; } catch (e) { return ''; }
+}
+function mbB64_(buf) {
+  const bytes = new Uint8Array(buf); let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+function mbUnB64_(b64) {
+  const bin = atob(String(b64 || '')); const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
+async function mbDeviceKey_() {
+  if (!window.crypto || !crypto.subtle) throw new Error('此環境不支援加密儲存（需 HTTPS），密鑰未儲存');
+  const saved = mbGet_(MB_DEVICE_KEY_);
+  if (saved) return crypto.subtle.importKey('raw', mbUnB64_(saved), { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
+  const raw = crypto.getRandomValues(new Uint8Array(32));
+  localStorage.setItem(MB_DEVICE_KEY_, mbB64_(raw));
+  return crypto.subtle.importKey('raw', raw, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
+}
+async function mbStoreSecret_(plain) {
+  const key = await mbDeviceKey_();
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, key, new TextEncoder().encode(plain));
+  localStorage.setItem(MB_SECRET_KEY_, JSON.stringify({ v: 1, iv: mbB64_(iv), ct: mbB64_(ct) }));
+}
+async function mbLoadSecret_() {
+  const raw = mbGet_(MB_SECRET_KEY_);
+  if (!raw) return '';
+  const o = JSON.parse(raw);
+  const key = await mbDeviceKey_();
+  const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: mbUnB64_(o.iv) }, key, mbUnB64_(o.ct));
+  return new TextDecoder().decode(pt);
+}
+function mbHasSecret_() { return !!mbGet_(MB_SECRET_KEY_); }
+function mbStatus_(msg) { const el = document.getElementById('mbSettingsStatus'); if (el) el.textContent = msg; }
+function mbFillSettings_() {
+  const f = document.getElementById('mbFrontUrlInput'), b = document.getElementById('mbBackendUrlInput'), k = document.getElementById('mbKeyInput');
+  if (!f || !b || !k) return;
+  f.value = mbGet_(MB_FRONT_KEY_); b.value = mbGet_(MB_BACKEND_KEY_); k.value = '';
+  k.placeholder = mbHasSecret_() ? '已設定（留空＝不變更）' : '輸入同步密鑰（留空＝不變更）';
+}
+async function mbSaveSettings_() {
+  const f = document.getElementById('mbFrontUrlInput'), b = document.getElementById('mbBackendUrlInput'), k = document.getElementById('mbKeyInput');
+  const front = f.value.trim(), back = b.value.trim(), secret = k.value.trim();
+  if (front && !mbValidHttpsUrl_(front)) { mbStatus_('⚠️ 小帳本前端網址需為 https 網址，未儲存'); return; }
+  if (back && !mbValidHttpsUrl_(back)) { mbStatus_('⚠️ 小帳本後端網址需為 https 網址，未儲存'); return; }
+  try {
+    if (secret) await mbStoreSecret_(secret);
+    if (front) localStorage.setItem(MB_FRONT_KEY_, mbValidHttpsUrl_(front)); else localStorage.removeItem(MB_FRONT_KEY_);
+    if (back) localStorage.setItem(MB_BACKEND_KEY_, mbValidHttpsUrl_(back)); else localStorage.removeItem(MB_BACKEND_KEY_);
+  } catch (err) { mbStatus_('⚠️ 儲存失敗：' + err.message); return; }
+  k.value = ''; mbFillSettings_(); mbSummaryCache_ = null;
+  mbStatus_('✅ 已儲存（只存這台裝置本機）');
+  renderMoneyBookHome_();
+}
+async function mbClearSettings_() {
+  if (typeof showConfirm === 'function' && !(await showConfirm('清除小帳本整合設定？（網址與加密存放的同步密鑰都會從這台裝置移除）'))) return;
+  [MB_FRONT_KEY_, MB_BACKEND_KEY_, MB_SECRET_KEY_, MB_DEVICE_KEY_].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+  mbSummaryCache_ = null; mbFillSettings_(); mbStatus_('已清除小帳本整合設定');
+  renderMoneyBookHome_();
+}
+function mbPromptSetup_() {
+  showToast('請先到設定 → 其他 → 🌸 小帳本整合，填寫小帳本前端網址');
+  const overlay = document.getElementById('settingsOverlay');
+  if (overlay && !overlay.classList.contains('show')) toggleSettings();
+  switchSettingsTab('other');
+  setTimeout(() => { const c = document.getElementById('moneyBookCard'); if (c) c.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 80);
+}
+function mbDeepLink_(params) {
+  const base = mbValidHttpsUrl_(mbGet_(MB_FRONT_KEY_));
+  if (!base) return '';
+  const parts = base.split('#');
+  const qs = Object.keys(params)
+    .filter(k => params[k] !== '' && params[k] !== null && params[k] !== undefined)
+    .map(k => encodeURIComponent(k) + '=' + encodeURIComponent(String(params[k]))).join('&');
+  return parts[0] + (parts[0].indexOf('?') === -1 ? '?' : '&') + qs + (parts[1] ? '#' + parts[1] : '');
+}
+function mbOpenParams_(params) {
+  const url = mbDeepLink_(params);
+  if (!url) { mbPromptSetup_(); return false; }
+  window.open(url, '_blank', 'noopener');
+  return true;
+}
+function mbOpenMoneyBook_() {
+  const base = mbValidHttpsUrl_(mbGet_(MB_FRONT_KEY_));
+  if (!base) { mbPromptSetup_(); return; }
+  window.open(base, '_blank', 'noopener');
+}
+function mbAddMoneyBook_() { mbOpenParams_({ action: 'add' }); }
+function mbTicketBtnHtml_(t) {
+  const p = (typeof ticketPriceOf === 'function') ? ticketPriceOf(t) : null;
+  if (!p || p.twdEquiv === null || !(p.twdEquiv > 0)) return '';
+  return `<div style="margin-top:8px;"><button type="button" class="gen-btn" style="width:100%;" data-act="mbSendTicket" data-id="${escapeHtml(t.id)}">🌸 送到小帳本（實付 ${escapeHtml(formatMoney(p.twdEquiv, 'TWD'))}）</button></div>`;
+}
+function mbSendTicket_(id) {
+  const t = (typeof ticketWallAll !== 'undefined' && Array.isArray(ticketWallAll)) ? ticketWallAll.find(x => String(x.id) === String(id)) : null;
+  if (!t) { showToast('找不到這筆票根，請重新整理票根牆'); return; }
+  const p = ticketPriceOf(t);
+  if (p.twdEquiv === null || !(p.twdEquiv > 0)) { showToast('這張票還沒有可確認的新台幣實付金額，先填實付（外幣請填帳單 TWD 金額）再送'); return; }
+  const info = ticketCardInfo(t);
+  mbOpenParams_({
+    action: 'add', amount: p.twdEquiv, type: 'expense',
+    merchant: info.venue || info.performer || '',
+    category: t.category || '',
+    note: [info.title, info.performer].filter(Boolean).join('・'),
+    date: /^\d{4}-\d{2}-\d{2}$/.test(t.date || '') ? t.date : '',
+    imp: 'lifelog-ticket-' + t.id
+  });
+}
+function mbSendElecBill_(id) {
+  const b = (typeof elecBillsCache_ !== 'undefined' && Array.isArray(elecBillsCache_)) ? elecBillsCache_.find(x => String(x.id) === String(id)) : null;
+  if (!b) { showToast('找不到這筆電費帳單，請重新載入'); return; }
+  const amount = Number(b.totalDue);
+  if (!isFinite(amount) || amount <= 0) { showToast('這筆帳單的應繳總金額不是正數，未送出'); return; }
+  const dates = String(b.periodLabel || '').match(/\d{4}[-/]\d{1,2}[-/]\d{1,2}/g) || [];
+  const last = dates.length ? dates[dates.length - 1].replace(/\//g, '-') : '';
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(last) ? last : '';
+  mbOpenParams_({
+    action: 'add', amount: amount, type: 'expense', merchant: '台電', category: '電費',
+    note: '電費帳單 ' + String(b.periodLabel || '').trim(), date: date,
+    imp: 'lifelog-elec-' + (b.id !== undefined && b.id !== '' ? b.id : String(b.periodLabel || '').replace(/\s+/g, ''))
+  });
+}
+function mbSendDividend_() {
+  // 生活手帳目前沒有股息紀錄欄位：只帶類型/分類/日期，金額與商家到小帳本再填
+  mbOpenParams_({
+    action: 'add', type: 'income', category: '股息', note: '股息收入',
+    date: fmtDate(new Date()), imp: 'lifelog-dividend-' + fmtDate(new Date()) + '-' + Date.now().toString(36)
+  });
+}
+function mbMoneyText_(v) {
+  const n = Number(v);
+  return isFinite(n) ? '$' + Math.round(n).toLocaleString('en-US') : '—';
+}
+async function renderMoneyBookHome_() {
+  const el = document.getElementById('mbHomeSummary');
+  if (!el) return;
+  const back = mbValidHttpsUrl_(mbGet_(MB_BACKEND_KEY_));
+  if (!back || !mbHasSecret_()) {
+    el.textContent = '開啟小帳本或快速記一筆；設定後端網址與同步密鑰後，這裡會顯示本月摘要。';
+    return;
+  }
+  const now = new Date();
+  const month = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+  const paint = (d) => {
+    const top = (Array.isArray(d.topCategories) ? d.topCategories : []).slice(0, 3)
+      .map(c => escapeHtml(String(c && c.name || '')) + ' ' + escapeHtml(mbMoneyText_(c && c.amount))).filter(Boolean).join('・');
+    el.innerHTML = '本月（' + escapeHtml(String(d.month || month)) + '）支出 <b>' + escapeHtml(mbMoneyText_(d.expense)) + '</b>・收入 <b>' + escapeHtml(mbMoneyText_(d.income)) + '</b>'
+      + (top ? '<br>支出 Top3：' + top : '');
+  };
+  if (mbSummaryCache_ && mbSummaryCache_.month === month && Date.now() - mbSummaryCache_.at < 5 * 60 * 1000) { paint(mbSummaryCache_.data); return; }
+  if (mbSummaryBusy_) return;
+  mbSummaryBusy_ = true;
+  el.textContent = '本月摘要載入中…';
+  try {
+    const secret = await mbLoadSecret_();
+    if (!secret) throw new Error('no-key');
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 20000);
+    let data;
+    try {
+      const res = await fetch(back, {
+        method: 'POST', signal: controller.signal,
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ op: 'summary', key: secret, month: month })
+      });
+      data = await res.json();
+    } finally { clearTimeout(timer); }
+    if (!data || data.ok !== true) throw new Error('summary-failed');
+    mbSummaryCache_ = { month: month, at: Date.now(), data: data };
+    paint(data);
+  } catch (err) {
+    el.innerHTML = '開啟小帳本或快速記一筆。<br><span style="font-size:11.5px;">本月摘要載入失敗，請確認小帳本後端網址與同步密鑰（捷徑仍可使用）。</span>';
+  } finally { mbSummaryBusy_ = false; }
+}
+document.addEventListener('DOMContentLoaded', function () { renderMoneyBookHome_(); });
+
 /* data-act 事件委派：類別與各列 id 不再塞進 inline onclick 字串 */
 document.addEventListener('click', function (e) {
   const el = e.target && e.target.closest ? e.target.closest('[data-act]') : null;
@@ -4137,6 +4356,8 @@ document.addEventListener('click', function (e) {
     deleteStockLogItem: () => deleteStockLogItem(id),
     editElecBill: () => editElecBill(id),
     deleteElecBill: () => deleteElecBill(id),
+    mbSendTicket: () => mbSendTicket_(id),
+    mbSendElecBill: () => mbSendElecBill_(id),
     calDeletePeriod: () => calDeletePeriod(id)
   }[act];
   if (fn) { e.stopPropagation(); fn(); }
@@ -5822,6 +6043,7 @@ function switchTab(pageId) {
   if (pageId === 'page-fit') loadFitnessPage();
   if (pageId === 'page-weight') loadWeightPage();
   if (pageId === 'page-log' && typeof maybeLoadWeightHomeCard_ === 'function') maybeLoadWeightHomeCard_();
+  if (pageId === 'page-log' && typeof renderMoneyBookHome_ === 'function') renderMoneyBookHome_();
   if (pageId === 'page-tickets') loadTicketWall();
   if (pageId === 'page-photos') loadPhotoWall();
   if (pageId === 'page-calendar') loadCalendarPage();
@@ -6005,7 +6227,7 @@ function toggleSettings() {
   const overlay = document.getElementById('settingsOverlay');
   const isOpen = overlay.classList.contains('show');
   overlay.classList.toggle('show', !isOpen);
-  if (!isOpen) switchSettingsTab('nav');
+  if (!isOpen) { switchSettingsTab('nav'); if (typeof mbFillSettings_ === 'function') mbFillSettings_(); }
 }
 // 健身頁也拆成三個子分頁，一樣是為了避免卡片全部疊在一起要滑很久
 function switchFitSubTab(tab) {
@@ -9691,6 +9913,7 @@ async function loadElecBills() {
         <div style="margin-top:8px;display:flex;gap:8px;">
           <button class="gen-btn" style="flex:1;" data-act="editElecBill" data-id="${escapeHtml(String(b.id))}">✎ 編輯</button>
           <button class="gen-btn" style="flex:1;" data-act="deleteElecBill" data-id="${escapeHtml(String(b.id))}">🗑 刪除</button>
+          <button class="gen-btn" style="flex:1;" data-act="mbSendElecBill" data-id="${escapeHtml(String(b.id))}">🌸 送到小帳本</button>
         </div>
         ${hasEst ? `
         <div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--input-bg);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
@@ -12080,6 +12303,7 @@ function buildTicketWallCard_(t) {
     <div class="ticket-info">
       <div class="ticket-title-bar" style="${ticketTitleStyle_(catColor(t.category))}"><span class="tt-text">${escapeHtml(title)}</span><button class="tc-copy-btn" title="複製票根" aria-label="複製票根" data-act="copyTicketFromWall_" data-id="${escapeHtml(t.id)}">⧉</button></div>
       <div class="ticket-body">${ticketBodyHtml(t)}</div>
+      ${mbTicketBtnHtml_(t)}
     </div>`;
   const zb = card.querySelector('.ti-image.zoomable');
   if (zb) zb.onclick = ev => { ev.stopPropagation(); openTicketPoster_(t); }; // 點海報放大，不跳轉
