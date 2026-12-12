@@ -1072,7 +1072,7 @@
   .ticket-card .ticket-info{border-left:2px dashed var(--line);}
   .ticket-card .ti-image{
     /* 海報滿版：貼齊卡片左緣、高度撐滿（使用者偏好） */
-    width:96px;flex-shrink:0;background:var(--input-bg);position:relative;
+    width:132px;flex-shrink:0;background:var(--input-bg);position:relative;
   }
   .ticket-card .ti-image img{width:100%;height:100%;object-fit:cover;object-position:center;display:block;}
   .ticket-card .ti-placeholder{
@@ -1122,7 +1122,7 @@
   .ticket-card .tc-copy-btn{flex:none;width:26px;height:22px;margin:-2px -4px -2px 0;padding:0;background:none;border:none;color:inherit;font-size:16px;line-height:1;cursor:pointer;text-shadow:inherit;}
   .ticket.has-copy .ticket-top{padding-right:82px;}
   @media (max-width:420px){
-    .ticket-card .ti-image{width:76px;}
+    .ticket-card .ti-image{width:118px;}
     .ticket-card .tb-price{max-width:52%;}
   }
   /* ---- 票根牆：月份分組（黏頂）、海報放大、搜尋、匯出、儲存後高亮 ---- */
@@ -3487,7 +3487,7 @@ const CONFIG = {
   GOOGLE_CLIENT_ID: '452560318422-04mc4mnpn78924sll2eimm8cqo55k8kr.apps.googleusercontent.com'
 };
 
-const APP_VERSION = '2026-12-13.8.8';
+const APP_VERSION = '2026-12-13.8.9';
 const MIN_BACKEND_VERSION_ = '2026-12-12.5.3'; // 前端最低需求後端版（.6/.7/.8 為純前端介面優化，後端維持 .5.3 即可）
 let BACKEND_VERSION_ = '';
 /* ===== 介面優化第二批（.7）：統一線條圖示系統 =====
