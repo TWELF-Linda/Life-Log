@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <meta name="theme-color" id="themeColorMeta" content="#FF8C7A">
-<script>/* 深色模式：首屏前先套用，避免閃白 */(function(){try{var pref=localStorage.getItem('lifelog_theme')||'system';var dark=pref==='dark'||(pref==='system'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.theme=dark?'dark':'light';document.documentElement.dataset.themePref=pref;}catch(e){document.documentElement.dataset.theme='light';}})();</script>
+<script>/* 深色模式：首屏前先套用，避免閃白 */(function(){try{var pref=localStorage.getItem('lifelog_theme')||'system';var dark=pref==='dark'||(pref==='system'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.theme=dark?'dark':'light';document.documentElement.dataset.themePref=pref;}catch(e){document.documentElement.dataset.theme='light';}})();try{var fs=localStorage.getItem('lifelog_fontsize');document.documentElement.dataset.fontsize=(fs==='small'||fs==='large')?fs:'medium';}catch(e){document.documentElement.dataset.fontsize='medium';}</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="生活手帳">
@@ -551,6 +551,13 @@
   .ticket-photos img{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:12px;margin-top:0;display:block;cursor:pointer;}
   .ticket-photos.single{grid-template-columns:1fr;}
   .ticket-photos.single img{aspect-ratio:auto;}
+  img.photo-loading{background:var(--input-bg);animation:photoPulse 1.2s ease-in-out infinite;}
+  img.photo-load-failed{background:var(--input-bg);}
+  @keyframes photoPulse{0%,100%{opacity:.55}50%{opacity:1}}
+  .sec-check-item{display:flex;gap:8px;align-items:flex-start;padding:7px 0;border-bottom:1px solid var(--line);}
+  .sec-check-item:last-child{border-bottom:none;}
+  .sec-check-name{font-weight:700;font-size:13px;color:var(--ink);}
+  .sec-check-detail{font-size:12px;color:var(--ink-soft);line-height:1.6;word-break:break-word;}
   .del-btn{
     position:absolute;top:10px;right:10px;background:none;border:none;
     color:#D8CABB;cursor:pointer;font-size:13px;
@@ -1658,6 +1665,162 @@
   @media (prefers-reduced-motion: reduce){
     *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important;}
   }
+
+  /* ===== 介面優化第一批（2026-12-12.6）：FAB／首頁編輯／骨架／空狀態 ===== */
+  .fab{bottom:calc(88px + env(safe-area-inset-bottom));-webkit-tap-highlight-color:transparent;touch-action:none;user-select:none;-webkit-user-select:none;}
+  .fab:focus-visible,.fab-mini:focus-visible{outline:3px solid var(--accent-dark);outline-offset:2px;}
+  html[data-theme="dark"] .fab{color:#241722;}
+  body.fab-hidden .fab,body.fab-hidden #fabMiniContainer,body.fab-hidden .fab-backdrop{display:none !important;}
+  body.quick-mode .fab{display:none !important;}
+  .fab-mini{bottom:calc(88px + env(safe-area-inset-bottom));min-height:44px;}
+  .home-edit-bar{display:flex;justify-content:flex-end;margin:-6px 2px 10px;}
+  .home-edit-btn{border:1.5px solid var(--line);background:var(--card);color:var(--ink-soft);border-radius:999px;font-family:inherit;font-size:12.5px;font-weight:700;padding:0 14px;min-height:36px;cursor:pointer;}
+  body.home-editing .home-edit-btn{background:var(--accent);border-color:transparent;color:#241722;}
+  [data-card-id]{position:relative;}
+  .home-card-tools{display:none;align-items:center;gap:6px;margin:-4px 0 10px;padding:6px 8px;border:1.5px dashed var(--accent);border-radius:12px;background:var(--input-bg);font-size:12.5px;font-weight:800;color:var(--ink);}
+  body.home-editing .home-card-tools{display:flex;}
+  body.home-editing [data-card-id]{display:block !important;outline:1.5px dashed var(--line);outline-offset:3px;}
+  body.home-editing [data-card-id].home-card-hidden{opacity:.45;}
+  .home-card-tools .hct-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .home-card-tools button{flex:0 0 auto;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;font-family:inherit;font-size:12.5px;font-weight:700;min-width:40px;min-height:36px;cursor:pointer;padding:0 8px;}
+  .home-card-tools button:disabled{opacity:.35;cursor:default;}
+  .home-card-hidden{display:none !important;}
+  body.home-editing .home-card-hidden{display:block !important;}
+  .skeleton-block{padding:4px 0;}
+  .skeleton-block .skeleton-card{box-shadow:none;border:1px solid var(--line);}
+  .skeleton-row{display:flex;gap:10px;}
+  .skeleton-row .skeleton-card{flex:1;}
+  .skeleton-circle{width:72px;height:72px;border-radius:50%;flex:0 0 auto;}
+  @media (prefers-reduced-motion: reduce){
+    .skeleton-line{animation:none !important;}
+    .fab,.fab-mini{transition:none !important;}
+  }
+  .empty-guide{text-align:center;padding:26px 16px;color:var(--ink-soft);font-size:13.5px;line-height:1.7;}
+  .empty-guide .eg-icon{font-size:34px;line-height:1.2;}
+  .empty-guide .eg-title{font-size:15px;font-weight:800;color:var(--ink);margin:6px 0 2px;}
+  .empty-guide .eg-btn{margin-top:12px;border:none;border-radius:999px;background:var(--accent);color:#241722;font-family:inherit;font-size:13.5px;font-weight:800;padding:0 20px;min-height:44px;cursor:pointer;}
+  /* ===== 介面優化第二批（2026-12-12.7）：視覺系統（設計 token／圖示／深色／圖表／對比）===== */
+  :root{
+    --fs-display:26px; --fs-title:17px; --fs-subtitle:15px; --fs-body:14.5px;
+    --fs-small:12.5px; --fs-caption:11.5px; --fs-micro:10.5px;
+    --lh-tight:1.35; --lh-body:1.65;
+    --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:20px; --sp-6:24px;
+    --sp-card:18px; --sp-section:16px;
+    --radius-sm:10px; --radius-md:14px; --radius-lg:18px; --radius-xl:22px; --radius-pill:999px;
+    --shadow-card:0 6px 18px rgba(180,150,120,.10);
+    --shadow-raised:0 10px 28px rgba(120,90,70,.20);
+    /* 星空書本主題色：珊瑚（主色）＋夜空靛＋星光金 */
+    --brand:#FF8C7A; --brand-night:#3B3A63; --brand-star:#E8A33D; --on-brand:#241722;
+    --accent-dark:#C24A38; /* 加深：對白底對比 4.85:1（原 #F0715E 僅 2.91:1，小字不達 AA） */
+    --coral-dark:#C24A38;
+    --hm-0:#F6EFE2; --hm-1:#FFE0D6; --hm-2:#FFC0AC; --hm-3:#FF9C82; --hm-ink:#6B5D4F;
+    --skeleton-a:var(--input-bg); --skeleton-b:var(--line);
+  }
+  html[data-theme="dark"]{
+    --accent-dark:#FFB0A3; /* 深色下主色文字改淺珊瑚（對卡片底 9.0:1） */
+    --shadow-card:0 6px 18px rgba(0,0,0,.28);
+    --shadow-raised:0 10px 28px rgba(0,0,0,.45);
+    --hm-0:#2B2735; --hm-1:#4A3238; --hm-2:#6B423D; --hm-3:#96504A; --hm-ink:#F4EFE8;
+    --skeleton-a:#2B2735; --skeleton-b:#3D3650;
+  }
+  body{font-size:var(--fs-body);line-height:var(--lh-body);font-variant-numeric:tabular-nums;}
+  svg text{font-variant-numeric:tabular-nums;}
+  header h1{font-size:var(--fs-display);line-height:var(--lh-tight);}
+  header p{font-size:var(--fs-small);}
+  .wrap{padding:0 var(--sp-4);}
+  .card{border-radius:var(--radius-xl);padding:var(--sp-card);margin-bottom:var(--sp-section);box-shadow:var(--shadow-card);}
+  .settings-header h2,.batch-header h2{font-size:var(--fs-title);}
+  .onboarding-title,.empty-guide .eg-title{font-size:var(--fs-subtitle);}
+  .field-label{font-size:var(--fs-small);}
+  .rh-sec,.more-menu-group-title,.stat-card-head{font-size:var(--fs-small);}
+  .tab-btn{font-size:var(--fs-caption);min-height:56px;border-radius:var(--radius-lg);}
+  .tab-btn.active{color:var(--accent-dark);background:color-mix(in srgb,var(--accent) 18%,var(--card));}
+  html[data-theme="dark"] .tab-btn.active{color:var(--ink);}
+  .tabbar{box-shadow:0 -4px 18px rgba(120,90,70,.08);}
+  html[data-theme="dark"] .tabbar{box-shadow:0 -4px 18px rgba(0,0,0,.35);}
+  /* 統一線條圖示（currentColor，深淺色自動適配） */
+  .icon-svg{display:block;flex:none;}
+  .tab-btn .icon{display:flex;justify-content:center;margin-bottom:3px;}
+  .tab-btn .icon-svg{width:22px;height:22px;}
+  .more-menu-item .icon{display:flex;justify-content:center;color:var(--accent-dark);}
+  .more-menu-item .icon-svg{width:24px;height:24px;}
+  .fab-mini .icon{display:flex;color:var(--accent-dark);}
+  .fab-mini .icon-svg{width:19px;height:19px;}
+  .rh-icon{display:flex;align-items:center;justify-content:center;color:var(--brand-night);}
+  html[data-theme="dark"] .rh-icon{color:var(--ink);}
+  .rh-icon .icon-svg{width:26px;height:26px;}
+  .rh-primary .rh-icon .icon-svg{width:30px;height:30px;}
+  .rh-chip .icon-svg{width:16px;height:16px;color:var(--accent-dark);}
+  .hs-ic{display:flex;justify-content:center;color:var(--accent-dark);}
+  .hs-ic .icon-svg{width:22px;height:22px;}
+  .cm-swatch{display:flex;align-items:center;justify-content:center;}
+  .cm-swatch .icon-svg{width:18px;height:18px;}
+  .search-toggle,.settings-toggle{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;color:var(--ink-soft);}
+  .search-toggle{right:10px;top:24px;}
+  .settings-toggle{right:54px;top:24px;}
+  .search-toggle .icon-svg,.settings-toggle .icon-svg{width:20px;height:20px;}
+  /* 主色按鈕：深字配珊瑚底（7.6:1），取代白字（2.3:1） */
+  .submit-btn,.app-modal-btn-primary,.cta-record-btn,.batch-toggle-btn.active,
+  .batch-delete-btn,.body-chip.active,.q-chip.active,.settings-tab-btn.active,
+  .cat-chip.active,.choice-chip.active{color:var(--on-brand);}
+  .fab{background:linear-gradient(140deg,var(--brand) 55%,var(--brand-star));color:var(--on-brand);box-shadow:var(--shadow-raised);}
+  html[data-theme="dark"] .fab{color:var(--on-brand);}
+  .gen-btn,.tool-btn,.photo-btn,.submit-btn,.load-more-btn{border-radius:var(--radius-md);}
+  .cat-chip,.opt-chip,.choice-chip,.body-chip,.q-chip{border-radius:var(--radius-pill);}
+  .record-hub-grid{gap:var(--sp-3);}
+  .record-hub-item{border-radius:var(--radius-lg);box-shadow:var(--shadow-card);}
+  .more-menu-item{border-radius:var(--radius-lg);min-height:76px;}
+  .wl-tile,.skeleton-card{border-radius:var(--radius-lg);}
+  .skeleton-line{background:linear-gradient(90deg,var(--skeleton-a) 25%,var(--skeleton-b) 50%,var(--skeleton-a) 75%);background-size:200% 100%;}
+  html[data-theme="dark"] .skeleton-card{background:var(--card);}
+  .empty-state,.empty-guide{font-size:var(--fs-body);}
+  .stat-card-value,.wl-tile b,.wl-home-pct,.wl-pct,.fit-home-weight-value,.stock-home-metric-value,
+  .body-stat b,.obs-row .obs-v,.hub-row .hub-v,input[type="number"]{font-variant-numeric:tabular-nums;}
+  /* 圖表共用規格（與 JS CHART_ 常數同步） */
+  .chart-svg text{font-size:9.5px;fill:var(--chart-text);}
+  .chart-grid{stroke:var(--chart-grid);stroke-width:1;}
+  .chart-line{fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;}
+  .chart-avg{fill:none;stroke-width:2;stroke-dasharray:5 3;stroke-linecap:round;}
+  .chart-target{stroke-width:1.6;stroke-dasharray:2 4;}
+  /* 點擊區至少 44px */
+  .help-fab{width:44px;height:44px;}
+  .home-edit-btn{min-height:44px;}
+  .home-card-tools button{min-width:44px;min-height:44px;}
+  .template-chip{min-height:44px;}
+  .template-chip button{min-height:44px;}
+  .template-save-btn{min-height:44px;}
+  .mood-strip .ms-day{min-height:44px;}
+  html body .rv-nav button{width:44px;height:44px;border-radius:var(--radius-sm);}
+  html body .hub-ds button{min-height:44px;padding:6px 14px;border-radius:var(--radius-sm);}
+  .hs-item{min-height:64px;}
+  html body .cm-arrow-btn{min-width:44px;min-height:44px;}
+  /* 對比修正（淺色） */
+  .stat-card-delta.up{color:#2F6B45;}
+  .stat-card-delta.down{color:#A83A36;}
+  .sync-ok{color:#2F6B45;} .sync-warn{color:#A83A36;}
+  /* 深色打磨：硬編碼淺色底／低對比字逐項覆寫 */
+  html[data-theme="dark"] .config-warning{background:#472A32;color:#FFD7D2;}
+  html[data-theme="dark"] .plan-tip{background:#2B2735;color:var(--ink);}
+  html[data-theme="dark"] .rest-banner{background:#24382C;color:#B9E4C6;}
+  html[data-theme="dark"] .sl-tag.buy{background:#24382C;color:#9AD7AE;}
+  html[data-theme="dark"] .sl-tag.sell{background:#472A32;color:#FFB0A3;}
+  html[data-theme="dark"] .rh-badge.done{background:#24382C;color:#9AD7AE;}
+  html[data-theme="dark"] .stat-card-delta.up{color:#9AD7AE;}
+  html[data-theme="dark"] .stat-card-delta.down{color:#FFB0A3;}
+  html[data-theme="dark"] .sync-ok{color:#9AD7AE;}
+  html[data-theme="dark"] .sync-warn{color:#FFB0A3;}
+  html[data-theme="dark"] .heatmap .hm-day{color:var(--hm-ink);}
+  html[data-theme="dark"] .cat-manager-row.dragging{background:var(--card);}
+  html[data-theme="dark"] .symptom-selected-chip .sev-mini button.active{background:var(--card);color:var(--accent-dark);}
+  html[data-theme="dark"] [style*="background:#FFE9E4"],html[data-theme="dark"] [style*="background:#FDE8E4"],
+  html[data-theme="dark"] [style*="background:#FFF3E3"],html[data-theme="dark"] [style*="background:#EAF4EC"],
+  html[data-theme="dark"] [style*="background:#DCEFD6"],html[data-theme="dark"] [style*="background:#DDEFE6"],
+  html[data-theme="dark"] [style*="background:#FCE0DC"]{
+    background:var(--input-bg)!important;color:var(--ink)!important;
+  }
+  html[data-theme="dark"] [style*="color:#B3543F"],html[data-theme="dark"] [style*="color:#3E6B4A"],
+  html[data-theme="dark"] [style*="color:#3D8A5F"],html[data-theme="dark"] [style*="color:#C9705E"],
+  html[data-theme="dark"] [style*="color:#9A5B13"],html[data-theme="dark"] [style*="color:#A33C2B"]{color:var(--ink)!important;}
 </style>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 
@@ -1685,6 +1848,55 @@
 .hub-ds{display:flex;justify-content:space-between;align-items:center;font-size:13px;padding:6px 0;border-bottom:1px solid var(--line);}
 .hub-ds:last-child{border-bottom:none;} .hub-ds span{color:var(--ink-soft);font-size:12px;margin-left:6px;}
 .hub-ds button{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:8px;padding:3px 10px;font-size:12px;cursor:pointer;}
+
+  /* ===== 介面優化第三批（2026-12-12.8）：互動手感 ===== */
+  @keyframes pageEnter_{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:none;}}
+  .page.page-enter{animation:pageEnter_ .22s ease-out;}
+  button,.cat-chip,.tab-btn,.more-menu-item,.hs-item,.record-hub-item,.cal-cell{transition:transform .08s ease,opacity .08s ease;}
+  button:active,.cat-chip:active,.more-menu-item:active,.hs-item:active,.record-hub-item:active{transform:scale(.97);opacity:.85;}
+  .cal-cell:active{transform:scale(.95);}
+  .card:active{transition:none;}
+  /* 字體大小三段：縮放字級 token */
+  html[data-fontsize="small"]{--fs-display:23px;--fs-title:15.5px;--fs-subtitle:14px;--fs-body:13.5px;--fs-small:11.5px;--fs-caption:10.5px;--fs-micro:10px;}
+  html[data-fontsize="large"]{--fs-display:29px;--fs-title:19px;--fs-subtitle:17px;--fs-body:16.5px;--fs-small:14px;--fs-caption:13px;--fs-micro:12px;}
+  html[data-fontsize="large"] body{font-size:var(--fs-body);}
+  html[data-fontsize="small"] body{font-size:var(--fs-body);}
+  .fontsize-choice-row{display:flex;gap:8px;margin-top:8px;}
+  .fontsize-choice-row button{flex:1;min-height:44px;border-radius:var(--radius-md);border:1.5px solid var(--line);background:var(--input-bg);color:var(--ink);font-family:inherit;font-weight:700;cursor:pointer;}
+  .fontsize-choice-row button.active{background:var(--accent);border-color:transparent;color:#241722;}
+  /* 月曆熱力圖 */
+  .cal-cell.hm-1{background:var(--hm-1);}
+  .cal-cell.hm-2{background:var(--hm-2);}
+  .cal-cell.hm-3{background:var(--hm-3);}
+  .cal-cell.hm-2 .cal-daynum,.cal-cell.hm-3 .cal-daynum{color:var(--hm-ink);font-weight:800;}
+  .cal-cell.cal-period.hm-1,.cal-cell.cal-period.hm-2,.cal-cell.cal-period.hm-3{box-shadow:inset 0 0 0 2px rgba(255,143,179,.65);}
+  .cal-cell.today.hm-1,.cal-cell.today.hm-2,.cal-cell.today.hm-3{box-shadow:inset 0 0 0 2px var(--accent);}
+  .cal-mood-dot{position:absolute;bottom:3px;right:4px;width:7px;height:7px;border-radius:50%;background:var(--brand-star);border:1.5px solid var(--card);pointer-events:none;}
+  .cal-heat-legend{display:flex;align-items:center;gap:4px;}
+  .cal-heat-swatch{width:12px;height:12px;border-radius:3px;display:inline-block;}
+  /* 首頁全域搜尋入口 */
+  .home-search-entry{display:flex;align-items:center;gap:8px;width:100%;box-sizing:border-box;margin:0 0 12px;padding:12px 14px;border-radius:var(--radius-pill);border:1.5px solid var(--line);background:var(--card);color:var(--ink-soft);font-family:inherit;font-size:var(--fs-body);cursor:pointer;text-align:left;box-shadow:var(--shadow-card);}
+  .home-search-entry .hse-icon{flex:none;display:flex;color:var(--accent-dark);}
+  /* 最近搜尋 */
+  .recent-search-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0 4px;font-size:var(--fs-small);color:var(--ink-soft);}
+  .recent-search-chip{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:var(--radius-pill);padding:6px 12px;min-height:36px;font-family:inherit;font-size:var(--fs-small);cursor:pointer;}
+  .recent-search-clear{border:none;background:none;color:var(--ink-soft);font-family:inherit;font-size:var(--fs-small);cursor:pointer;text-decoration:underline;padding:6px;}
+  /* 設定頁搜尋 */
+  .settings-search-bar{padding:0 16px 10px;}
+  .settings-search-bar input{width:100%;box-sizing:border-box;background:var(--input-bg);border:1.5px solid var(--line);border-radius:var(--radius-md);padding:11px 14px;font-size:var(--fs-body);color:var(--ink);font-family:inherit;}
+  .settings-search-results{padding:0 16px 10px;display:none;flex-direction:column;gap:6px;}
+  .settings-search-results.show{display:flex;}
+  .settings-search-item{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:var(--radius-md);padding:10px 12px;min-height:44px;font-family:inherit;font-size:var(--fs-body);cursor:pointer;}
+  .settings-search-item .ssi-tab{flex:none;font-size:var(--fs-caption);color:var(--ink-soft);}
+  .settings-card-flash{outline:2.5px solid var(--accent) !important;outline-offset:2px;}
+  /* 下拉重新整理指示器旋轉 */
+  @keyframes ptrSpin_{from{transform:translateX(-50%) translateY(30px) rotate(0);}to{transform:translateX(-50%) translateY(30px) rotate(360deg);}}
+  .ptr-indicator.ptr-spin{opacity:1 !important;animation:ptrSpin_ .7s linear infinite;}
+  @media (prefers-reduced-motion: reduce){
+    .page.page-enter{animation:none !important;}
+    button:active,.cat-chip:active,.more-menu-item:active,.hs-item:active,.record-hub-item:active,.cal-cell:active{transform:none !important;}
+    .ptr-indicator.ptr-spin{animation:none !important;}
+  }
 </style>
 </head>
 <body>
@@ -1692,8 +1904,8 @@
 <header>
   <h1>📖 生活手帳</h1>
   <p id="greetingText">記錄每一個當下</p>
-  <button class="search-toggle" onclick="toggleSearch()">🔍</button>
-  <button class="settings-toggle" onclick="toggleSettings()">⚙️</button>
+  <button class="search-toggle" data-icon="search" aria-label="搜尋" onclick="toggleSearch()">🔍</button>
+  <button class="settings-toggle" data-icon="sliders" aria-label="設定" onclick="toggleSettings()">⚙️</button>
 </header>
 
 <div class="wrap">
@@ -1728,7 +1940,7 @@
 
 <div class="fab-backdrop" id="fabBackdrop" onclick="closeFabMenu()"></div>
 <div id="fabMiniContainer"></div>
-<button class="fab" id="fabBtn" onclick="toggleFabMenu()">＋</button>
+<button type="button" class="fab" id="fabBtn" aria-label="快速記錄（點按記一筆，長按開啟選單）" aria-haspopup="menu" aria-expanded="false" title="點按記一筆，長按開啟選單">＋</button>
 
 <div class="onboarding-overlay" id="onboardingOverlay">
   <div class="onboarding-card" role="dialog" aria-modal="true" aria-label="使用教學" tabindex="-1">
@@ -1754,6 +1966,8 @@
     <button class="settings-tab-btn" id="stabAccount" onclick="switchSettingsTab('account')">👤 帳號</button>
     <button class="settings-tab-btn" id="stabOther" onclick="switchSettingsTab('other')">⋯ 其他</button>
   </div>
+  <div class="settings-search-bar"><input type="search" id="settingsSearchInput" placeholder="🔍 搜尋設定（例如：深色、備份、金鑰）" autocomplete="off" oninput="handleSettingsSearch_(this.value)"></div>
+  <div class="settings-search-results" id="settingsSearchResults"></div>
   <div class="settings-body">
 
     <div id="settingsPageNav" style="display:none;">
@@ -1858,6 +2072,23 @@
     </div>
 
     <div id="settingsPageAccount" style="display:none;">
+      <div class="card" id="securityCard">
+        <div class="tool-name" style="margin-bottom:2px;">🔒 資安檢查</div>
+        <div class="tool-desc" style="margin-bottom:10px;">照片已改為私人存放，不再是「知道連結就能看」；只有登入的你，透過 App 才能看到。按下面按鈕檢查目前的分享與登入設定是否安全。</div>
+        <button class="submit-btn" id="securityCheckBtn" type="button" style="width:100%;" onclick="runSecurityCheck_()">執行資安檢查</button>
+        <div id="securityCheckResult" class="obs-box" aria-live="polite"></div>
+        <div class="field-label">🖼️ 舊照片私有化</div>
+        <div class="tool-desc" style="margin-bottom:8px;">以前上傳的照片可能是「知道連結的人都能看」。按一次會分批把全部舊照片改為私人（照片不會被刪除，App 內照常顯示），直到全部處理完。</div>
+        <button class="gen-btn" id="privatizePhotosBtn" type="button" style="width:100%;" onclick="privatizePhotos_()">將舊照片全部改為私人</button>
+        <div id="privatizePhotosResult" class="obs-box" aria-live="polite"></div>
+        <div class="field-label">🤖 AI 隱私</div>
+        <label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer;">
+          <input type="checkbox" id="aiPrivacyToggle" style="width:16px;height:16px;margin-top:2px;flex-shrink:0;" onchange="setAIPrivacy_(this.checked)">
+          <span style="font-size:13px;line-height:1.6;">停用所有 AI 彙整（隱私模式）<br><span class="tool-desc">開啟後，日記內容不會送到 Gemini／Groq／OpenRouter，但 AI 彙整、回饋、減肥週報、語錄等 AI 功能都會停用。</span></span>
+        </label>
+        <div id="aiPrivacyStatus" class="obs-box" aria-live="polite"></div>
+        <div class="hub-alert" style="margin-top:12px;">⚠️ 請確認：Google 試算表與 Drive 資料夾<b>不要分享給任何人</b>（分享設定保持「限制」，只有你自己）。GitHub Pages 上只有前端程式、沒有你的資料，資料都在你自己的 Google 帳號裡；通關密碼與 Google 帳號也不要與人共用。</div>
+      </div>
       <div class="card">
         <div class="tool-row">
           <div>
@@ -1879,6 +2110,16 @@
           <button type="button" data-theme-pref="light" onclick="setThemePreference_('light')">淺色</button>
           <button type="button" data-theme-pref="dark" onclick="setThemePreference_('dark')">深色</button>
         </div>
+        <div class="tool-desc" style="margin-top:14px;">字體大小</div>
+        <div class="fontsize-choice-row" role="group" aria-label="字體大小">
+          <button type="button" data-fontsize-pref="small" onclick="setFontSizePreference_('small')">小</button>
+          <button type="button" data-fontsize-pref="medium" onclick="setFontSizePreference_('medium')">中</button>
+          <button type="button" data-fontsize-pref="large" onclick="setFontSizePreference_('large')">大</button>
+        </div>
+        <label style="display:flex;align-items:center;gap:8px;margin-top:14px;font-size:13.5px;color:var(--ink);cursor:pointer;">
+          <input type="checkbox" id="swipeNavToggle" onchange="setSwipeNavEnabled_(this.checked)" style="width:20px;height:20px;">
+          左右滑切換分頁（今天／紀錄／回顧／統計）
+        </label>
       </div>
 
       <div class="card">
@@ -2047,43 +2288,45 @@
       </div>
     </div>
 
-    <div class="daily-reminder-card" id="dailyReminderCard">
+    <button type="button" class="home-search-entry" onclick="openGlobalSearch_()" aria-label="搜尋你的生活"><span class="hse-icon" data-icon="search">🔍</span><span>搜尋你的生活……（紀錄、票根、照片、名言）</span></button>
+    <div class="home-edit-bar"><button type="button" class="home-edit-btn" id="homeEditBtn" aria-pressed="false" onclick="toggleHomeEdit_()">✏️ 編輯首頁</button></div>
+    <div class="daily-reminder-card" id="dailyReminderCard" data-card-id="reminder" data-card-name="🌿 今日的提醒">
       <div class="daily-reminder-label">🌿 今日的提醒</div>
       <div class="daily-reminder-text placeholder" id="dailyReminderText">正在準備今天的提醒…</div>
     </div>
 
     <!-- 每日心情：首頁入口（與月曆共用同一份 dmData） -->
-    <div class="dm-card" id="dmHomeCard">
+    <div class="dm-card" id="dmHomeCard" data-card-id="mood" data-card-name="🙂 今日心情">
       <div class="dm-head"><div class="dm-title">🙂 今日心情</div><div class="dm-date" id="dmHomeDate"></div></div>
       <div class="dm-status" id="dmHomeStatus">讀取中…</div>
       <div class="dm-grid" id="dmHomePicker"></div>
     </div>
 
     <!-- 第二區：今日總覽 -->
-    <div class="card today-overview-card" id="todayOverviewCard" style="display:none;">
+    <div class="card today-overview-card" id="todayOverviewCard" data-card-id="overview" data-card-name="📋 今日總覽" style="display:none;">
       <div class="field-label" style="margin-top:0;">📋 今日總覽</div>
       <div class="tov-row" id="tovRow"></div>
     </div>
 
     <!-- 減肥進度小卡 -->
-    <div class="card wl-home-card" id="weightHomeCard" role="button" tabindex="0" aria-label="前往減肥頁" style="display:none;" onclick="switchTab('page-weight')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();switchTab('page-weight');}"></div>
+    <div class="card wl-home-card" id="weightHomeCard" data-card-id="weight" data-card-name="🥗 減肥進度" role="button" tabindex="0" aria-label="前往減肥頁" style="display:none;" onclick="switchTab('page-weight')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();switchTab('page-weight');}"></div>
 
     <!-- 常用功能入口 -->
-    <div class="card home-shortcuts" id="homeShortcutsCard">
+    <div class="card home-shortcuts" id="homeShortcutsCard" data-card-id="shortcuts" data-card-name="🧭 常用功能">
       <div class="field-label hs-head" role="button" tabindex="0" aria-expanded="true" id="hsHead" style="margin-top:0;cursor:pointer;display:flex;justify-content:space-between;align-items:center;" onclick="toggleHomeShortcuts()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleHomeShortcuts();}">
         <span>🧭 常用功能</span><span id="hsArrow" style="font-size:12px;color:var(--ink-soft);font-weight:600;">▲ 收合</span>
       </div>
       <div class="hs-grid" id="hsGrid" style="margin-top:8px;">
-        <button type="button" class="hs-item" onclick="switchTab('page-quotes')"><span class="hs-ic">📜</span><span>名言佳句</span></button>
-        <button type="button" class="hs-item" onclick="switchTab('page-electric')"><span class="hs-ic">⚡</span><span>電力紀錄</span></button>
-        <button type="button" class="hs-item" onclick="switchTab('page-tickets')"><span class="hs-ic">🎟️</span><span>票根牆</span></button>
-        <button type="button" class="hs-item" onclick="switchTab('page-fit')"><span class="hs-ic">💪</span><span>健身</span></button>
-        <button type="button" class="hs-item" onclick="switchTab('page-weight')"><span class="hs-ic">🥗</span><span>減肥</span></button>
-        <button type="button" class="hs-item" onclick="switchTab('page-stock')"><span class="hs-ic">📈</span><span>股票</span></button>
-        <button type="button" class="hs-item" onclick="switchTab('page-period')"><span class="hs-ic">🌸</span><span>經期</span></button>
-        <button type="button" class="hs-item" onclick="switchTab('page-photos')"><span class="hs-ic">🖼️</span><span>相片牆</span></button>
-        <button type="button" class="hs-item" onclick="switchTab('page-calendar')"><span class="hs-ic">📅</span><span>月曆</span></button>
-        <button type="button" class="hs-item" onclick="dmOpenCalendarToday()"><span class="hs-ic">🙂</span><span>每日心情</span></button>
+        <button type="button" class="hs-item" onclick="switchTab('page-quotes')"><span class="hs-ic" data-icon="quote">📜</span><span>名言佳句</span></button>
+        <button type="button" class="hs-item" onclick="switchTab('page-electric')"><span class="hs-ic" data-icon="bolt">⚡</span><span>電力紀錄</span></button>
+        <button type="button" class="hs-item" onclick="switchTab('page-tickets')"><span class="hs-ic" data-icon="ticket">🎟️</span><span>票根牆</span></button>
+        <button type="button" class="hs-item" onclick="switchTab('page-fit')"><span class="hs-ic" data-icon="dumbbell">💪</span><span>健身</span></button>
+        <button type="button" class="hs-item" onclick="switchTab('page-weight')"><span class="hs-ic" data-icon="diet">🥗</span><span>減肥</span></button>
+        <button type="button" class="hs-item" onclick="switchTab('page-stock')"><span class="hs-ic" data-icon="trending">📈</span><span>股票</span></button>
+        <button type="button" class="hs-item" onclick="switchTab('page-period')"><span class="hs-ic" data-icon="flower">🌸</span><span>經期</span></button>
+        <button type="button" class="hs-item" onclick="switchTab('page-photos')"><span class="hs-ic" data-icon="photo">🖼️</span><span>相片牆</span></button>
+        <button type="button" class="hs-item" onclick="switchTab('page-calendar')"><span class="hs-ic" data-icon="calendar">📅</span><span>月曆</span></button>
+        <button type="button" class="hs-item" onclick="dmOpenCalendarToday()"><span class="hs-ic" data-icon="smile">🙂</span><span>每日心情</span></button>
       </div>
     </div>
 
@@ -2172,18 +2415,18 @@
       </div>
     </div>
 
-    <div class="summary-section">
+    <div class="summary-section" id="summarySection" data-card-id="summary" data-card-name="✨ 今日彙整">
       <h2>✨ 今日彙整 <button class="gen-btn" onclick="generateSummary()">重新生成</button></h2>
       <div id="summaryArea"></div>
     </div>
 
-    <div class="summary-section">
+    <div class="summary-section" id="weekSummarySection" data-card-id="weekSummary" data-card-name="🗓️ 本週彙整">
       <h2>🗓️ 本週彙整 <button class="gen-btn" onclick="generateWeekSummary()">生成本週彙整</button></h2>
       <div id="weekSummaryArea"></div>
     </div>
 
     <!-- 第五區：往年今日 預覽 -->
-    <div class="card memory-preview-card" id="memoryPreviewCard" style="display:none;">
+    <div class="card memory-preview-card" id="memoryPreviewCard" data-card-id="memory" data-card-name="🕰️ 往年今日" style="display:none;">
       <div class="mp-header">🕰️ <span id="memoryPreviewTitle">去年的今天</span></div>
       <div id="memoryPreviewBody"></div>
       <button class="mp-view-btn" id="memoryPreviewBtn" onclick="switchTab('page-memory')">查看這一天 →</button>
@@ -2225,7 +2468,7 @@
       <div class="q-toolbar-row" id="quoteBookRow"></div>
       <div class="q-rotation" id="quoteRotationRow"></div>
       <div class="ticket-export-row" id="quoteExportRow"></div>
-      <div id="quoteListArea"><div class="empty-state">載入中…</div></div>
+      <div id="quoteListArea"><div class="skeleton-block" aria-hidden="true"><div class="skeleton-card"><div class="skeleton-line" style="width:40%;"></div><div class="skeleton-line" style="width:85%;"></div><div class="skeleton-line" style="width:60%;margin-bottom:0;"></div></div></div></div>
     </div>
     <div class="card">
       <div class="field-label" style="margin-top:0;cursor:pointer;" onclick="toggleQuoteTrash_()">🗑 最近刪除 <span id="quoteTrashCount" style="font-size:12px;color:var(--ink-soft);"></span> <span id="quoteTrashArrow" style="font-size:12px;color:var(--ink-soft);">▼ 展開</span></div>
@@ -2320,7 +2563,7 @@
           <input type="date" id="fitWeekPick" aria-label="跳到指定日期所在的那一週" onclick="openNativeDatePicker(this)" onchange="jumpFitWeek_(this.value)" style="background:var(--input-bg);border:1.5px solid var(--line);border-radius:10px;padding:5px 8px;font-size:12px;color:var(--ink);font-family:inherit;">
         </div>
         <div id="fitWeekSummary" style="font-size:12px;color:var(--ink-soft);text-align:center;margin-bottom:6px;"></div>
-        <div id="fitWeekLog"><div class="empty-state" style="padding:10px 0;">載入中…</div></div>
+        <div id="fitWeekLog"><div class="skeleton-block" aria-hidden="true"><div class="skeleton-card"><div class="skeleton-line" style="width:40%;"></div><div class="skeleton-line" style="width:85%;"></div><div class="skeleton-line" style="width:60%;margin-bottom:0;"></div></div></div></div>
       </div>
       </div>
       <div class="fit-panel" id="fitPanelBody" style="display:none;">
@@ -2437,7 +2680,7 @@
       </div>
       <div class="card">
         <div class="field-label" style="margin-top:0;">📋 詳細記錄</div>
-        <div id="bdList"><div class="empty-state" style="padding:10px 0;">載入中…</div></div>
+        <div id="bdList"><div class="skeleton-block" aria-hidden="true"><div class="skeleton-card"><div class="skeleton-line" style="width:40%;"></div><div class="skeleton-line" style="width:85%;"></div><div class="skeleton-line" style="width:60%;margin-bottom:0;"></div></div></div></div>
         <button class="gen-btn" id="bdMoreBtn" style="width:100%;margin-top:8px;display:none;" onclick="bodyDetailMore_()">顯示更多</button>
       </div>
     </div>
@@ -2727,10 +2970,10 @@
       <div class="heatmap" id="heatmapArea"></div>
       <div class="heatmap-legend">
         顏色代表當天紀錄則數：
-        <span class="hml-swatch" style="background:#F6EFE2;"></span>0
-        <span class="hml-swatch" style="background:#FFE0D6;"></span>1-2
-        <span class="hml-swatch" style="background:#FFC0AC;"></span>3-4
-        <span class="hml-swatch" style="background:#FF9C82;"></span>5+
+        <span class="hml-swatch" style="background:var(--hm-0);"></span>0
+        <span class="hml-swatch" style="background:var(--hm-1);"></span>1-2
+        <span class="hml-swatch" style="background:var(--hm-2);"></span>3-4
+        <span class="hml-swatch" style="background:var(--hm-3);"></span>5+
       </div>
     </div>
 
@@ -2782,7 +3025,7 @@
       <div class="cute-font" style="font-size:15px;font-weight:700;margin-bottom:4px;">🕰️ 那些年的今天</div>
       <div style="font-size:12.5px;color:var(--ink-soft);" id="memoryDateLabel">—</div>
     </div>
-    <div id="memoryArea"></div>
+    <div id="memoryArea"><div class="skeleton-block" aria-hidden="true"><div class="skeleton-card"><div class="skeleton-line" style="width:40%;"></div><div class="skeleton-line" style="width:85%;"></div><div class="skeleton-line" style="width:60%;margin-bottom:0;"></div></div></div></div>
     <div class="card review-year-footer" id="reviewYearFooter-memory"></div>
   </div>
 
@@ -2791,12 +3034,12 @@
 
     <div class="card">
       <div class="field-label" style="margin-top:0;">🥗 減肥進度</div>
-      <div id="wlDashArea"><div class="empty-state" style="padding:14px 0;">載入中…</div></div>
+      <div id="wlDashArea"><div class="skeleton-block" aria-hidden="true"><div class="skeleton-card"><div class="skeleton-line" style="width:40%;"></div><div class="skeleton-line" style="width:85%;"></div><div class="skeleton-line" style="width:60%;margin-bottom:0;"></div></div></div></div>
     </div>
 
     <div class="card">
       <div class="field-label" style="margin-top:0;">📈 體重趨勢（最近 90 天）</div>
-      <div id="wlChartArea"><div class="empty-state" style="padding:14px 0;">載入中…</div></div>
+      <div id="wlChartArea"><div class="skeleton-block" aria-hidden="true"><div class="skeleton-card"><div class="skeleton-line" style="width:40%;"></div><div class="skeleton-line" style="width:85%;"></div><div class="skeleton-line" style="width:60%;margin-bottom:0;"></div></div></div></div>
       <div class="wl-chart-legend"><span>— 體重</span><span>┄ 7 日平均</span><span>┄ 目標體重</span></div>
       <div class="advanced-link" style="margin-top:8px;" onclick="goRecordWeight_()">⚖️ 記錄今天的體重 →</div>
     </div>
@@ -2838,7 +3081,7 @@
         <button type="button" aria-label="後一天" onclick="shiftDietDate_(1)">›</button>
       </div>
       <div id="wlDietSummary"></div>
-      <div id="wlDietList"><div class="empty-state" style="padding:14px 0;">載入中…</div></div>
+      <div id="wlDietList"><div class="skeleton-block" aria-hidden="true"><div class="skeleton-card"><div class="skeleton-line" style="width:40%;"></div><div class="skeleton-line" style="width:85%;"></div><div class="skeleton-line" style="width:60%;margin-bottom:0;"></div></div></div></div>
       <div class="bw-divider"></div>
       <div class="field-label" id="wlDietFormTitle">＋ 記一餐</div>
       <div class="wl-quick" id="wlQuickFoods"></div>
@@ -2865,7 +3108,7 @@
 
     <div class="card">
       <div class="field-label" style="margin-top:0;">✨ AI 減肥週報</div>
-      <div id="wlReportArea"><div class="empty-state" style="padding:14px 0;">載入中…</div></div>
+      <div id="wlReportArea"><div class="skeleton-block" aria-hidden="true"><div class="skeleton-card"><div class="skeleton-line" style="width:40%;"></div><div class="skeleton-line" style="width:85%;"></div><div class="skeleton-line" style="width:60%;margin-bottom:0;"></div></div></div></div>
       <button class="submit-btn" style="width:100%;margin-top:12px;" id="wlReportBtn" onclick="generateWeightReport_()">產生本週週報</button>
       <div class="wl-note">週報會整理這週的體重、飲食與運動，給你溫和的回顧與小建議；估算僅供參考，非醫療建議。</div>
     </div>
@@ -3214,8 +3457,49 @@ const CONFIG = {
   GOOGLE_CLIENT_ID: '452560318422-04mc4mnpn78924sll2eimm8cqo55k8kr.apps.googleusercontent.com'
 };
 
-const APP_VERSION = '2026-12-12.5.2';
+const APP_VERSION = '2026-12-12.8';
+const MIN_BACKEND_VERSION_ = '2026-12-12.5.3'; // 前端最低需求後端版（.6/.7/.8 為純前端介面優化，後端維持 .5.3 即可）
 let BACKEND_VERSION_ = '';
+/* ===== 介面優化第二批（.7）：統一線條圖示系統 =====
+   底部導覽／更多選單／FAB 選單／紀錄 Hub／首頁常用功能共用同一套 inline SVG
+   （24x24、stroke=currentColor、線寬 1.8、圓頭），深淺色自動適配；
+   內容與分類處的 emoji 保留不換。找不到名稱時原樣回傳（相容舊 emoji）。 */
+const ICON_PATHS_ = {
+  home: '<path d="M4 10.5 12 3l8 7.5"/><path d="M6 9.5V21h12V9.5"/><path d="M10 21v-6h4v6"/>',
+  pen: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
+  chart: '<path d="M4 20h16"/><path d="M7 20v-6"/><path d="M12 20V6"/><path d="M17 20v-9"/>',
+  grid: '<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',
+  quote: '<path d="M5 17c-1.2-1-2-2.4-2-4.2C3 9.6 5.2 7 8.5 6l.7 1.8C7.2 8.6 6 10 5.8 11.5H9V17H5Z"/><path d="M14.5 17c-1.2-1-2-2.4-2-4.2 0-3.2 2.2-5.8 5.5-6.8l.7 1.8c-2 .8-3.2 2.2-3.4 3.7h3.2V17h-4Z"/>',
+  ticket: '<path d="M3 9V7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a3 3 0 0 0 0 6v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a3 3 0 0 0 0-6Z"/><path d="M13 5v2M13 11v2M13 17v2"/>',
+  photo: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.6"/><path d="m5 19 5-5 3 3 3-3 3 3"/>',
+  calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  dumbbell: '<path d="M7 8v8M17 8v8M4 10v4M20 10v4M7 12h10"/>',
+  scale: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 9a4 4 0 0 1 7 0"/><path d="M12 9l2-2.4"/>',
+  flower: '<circle cx="12" cy="12" r="2.4"/><path d="M12 3.5c1.6 1.8 1.6 4.2 0 6-1.6-1.8-1.6-4.2 0-6Z"/><path d="M12 20.5c-1.6-1.8-1.6-4.2 0-6 1.6 1.8 1.6 4.2 0 6Z"/><path d="M3.5 12c1.8-1.6 4.2-1.6 6 0-1.8 1.6-4.2 1.6-6 0Z"/><path d="M20.5 12c-1.8 1.6-4.2 1.6-6 0 1.8-1.6 4.2-1.6 6 0Z"/>',
+  bolt: '<path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5Z"/>',
+  trending: '<path d="m3 17 6-6 4 4 7-8"/><path d="M14 7h6v6"/>',
+  sliders: '<path d="M5 7h9M18 7h1M5 12h3M12 12h7M5 17h11M20 17h-1"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="17" r="2"/>',
+  help: '<circle cx="12" cy="12" r="9"/><path d="M9.6 9.2A2.6 2.6 0 1 1 12 12.4V14"/><circle cx="12" cy="17.2" r="0.4" fill="currentColor"/>',
+  smile: '<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0"/><path d="M9 9.5h.01M15 9.5h.01"/>',
+  diet: '<path d="M12 8c.6-2.2 2.2-3.6 4.5-3.8.2 2.4-1.2 4.2-3.4 4.6"/><path d="M12 8c-1.2-1-3-1.4-4.6-.6C5 8.5 4.2 11 5 14c.8 3.2 3 6.5 4.6 6.5 1 0 1.4-.5 2.4-.5s1.4.5 2.4.5c1.6 0 3.8-3.3 4.6-6.5.8-3 0-5.5-2.4-6.6C15 6.6 13.2 7 12 8Z"/>',
+  camera: '<path d="M4 8h3l2-2.5h6L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13.5" r="3.5"/>',
+  pulse: '<path d="M3 12h4l2.5-6 4 11 2.5-5H21"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="m20.5 20.5-4.6-4.6"/>',
+  book: '<path d="M12 6c-1.8-1.4-4-2-7-2v14c3 0 5.2.6 7 2 1.8-1.4 4-2 7-2V4c-3 0-5.2.6-7 2Z"/><path d="M12 6v14"/>'
+};
+function iconSvg_(name) {
+  const body = ICON_PATHS_[name];
+  if (!body) return name || '';
+  return '<svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + body + '</svg>';
+}
+/* 圖表共用規格：體重／電力相關／股票／統計／回顧 SVG 圖表統一線寬、虛線、標籤字級 */
+const CHART_ = { line: 2.2, avg: 2, avgDash: '5 3', target: 1.6, targetDash: '2 4', grid: 'var(--chart-grid)', gridW: 1, label: 9.5, dot: 2.8, spark: 2 };
+/* 靜態 HTML 裡標了 data-icon 的入口（頁首搜尋／設定、首頁常用功能）開機時換成 SVG */
+document.addEventListener('DOMContentLoaded', function () {
+  document.querySelectorAll('[data-icon]').forEach(function (el) { el.innerHTML = iconSvg_(el.getAttribute('data-icon')); });
+});
+
 function newClientId_() {
   try { if (window.crypto && crypto.randomUUID) return crypto.randomUUID(); } catch (e) {}
   return 'cid_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 12);
@@ -3814,6 +4098,7 @@ document.addEventListener('visibilitychange', () => {
 
 function clearAllLifelogStorage_() {
   try { Object.keys(localStorage).filter(k => k.indexOf('lifelog_') === 0).forEach(k => localStorage.removeItem(k)); } catch (e) {}
+  try { photoDataCache_.clear(); } catch (e) {} // 私人照片 dataUrl 只放記憶體，登出就清掉
 }
 
 /* data-act 事件委派：類別與各列 id 不再塞進 inline onclick 字串 */
@@ -3892,7 +4177,7 @@ function renderAppVersion_() {
   let txt = '前端版本：' + APP_VERSION;
   if (BACKEND_VERSION_) {
     txt += '　後端版本：' + BACKEND_VERSION_;
-    if (BACKEND_VERSION_ !== APP_VERSION) txt += '　⚠️ 前後端版本不一致，可能需要重新部署後端（Apps Script 管理部署作業 → 新版本）';
+    if (typeof versionLess_ === 'function' && versionLess_(BACKEND_VERSION_, MIN_BACKEND_VERSION_)) txt += '　⚠️ 後端版本低於最低需求（' + MIN_BACKEND_VERSION_ + '），請重新部署後端（Apps Script 管理部署作業 → 新版本）';
   } else {
     txt += '　後端版本：尚未取得（執行健康檢查後會顯示）';
   }
@@ -4625,6 +4910,133 @@ window.alert = showAlert;
 function escapeHtml(s) {
   return String(s == null ? '' : s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 }
+/* ================= 私人照片代理（2026-12-12.5.3） =================
+   照片在 Drive 不再公開分享（不是「知道連結就能看」），前端一律透過需登入的
+   getPhoto action 拿 dataUrl 顯示：列表用 thumb、點開大圖用 full。
+   同一張照片只抓一次（記憶體快取，登出即清除），同時最多 4 個請求排隊，
+   並用 IntersectionObserver 懶載入，滑到附近才抓，避免列表一次打爆後端。
+   舊後端沒有 getPhoto（或後端版本還沒更新到 .5.3）時，自動降級用原網址顯示。 */
+const PHOTO_PLACEHOLDER_ = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect width="100%" height="100%" fill="#E9E4DC"/><text x="50%" y="54%" font-size="44" text-anchor="middle">🖼️</text></svg>');
+const PHOTO_FAILED_ = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect width="100%" height="100%" fill="#E9E4DC"/><text x="50%" y="48%" font-size="40" text-anchor="middle">⚠️</text><text x="50%" y="62%" font-size="22" fill="#8A8178" text-anchor="middle">照片載入失敗</text></svg>');
+let photoProxySupported_ = null; // null=尚未確認 true=後端支援 getPhoto false=舊後端，降級用原網址
+const photoDataCache_ = new Map(); // fileId|size -> Promise<dataUrl>，只放記憶體不落地
+let photoFetchActive_ = 0;
+const photoFetchQueue_ = [];
+// 從 Drive 圖片網址取出 fileId（lh3.googleusercontent.com/d/XXX、drive.google.com/thumbnail?id=XXX、uc?id=XXX）
+function driveFileIdFromUrl_(url) {
+  if (!url) return null;
+  const str = String(url);
+  if (!/googleusercontent\.com|drive\.google\.com/.test(str)) return null; // 外部網址不解析，原樣顯示
+  let m = str.match(/[?&]id=([^&]+)/);
+  if (!m) m = str.match(/\/d\/([^/?&=]+)/);
+  if (!m) return null;
+  try { return decodeURIComponent(m[1]); } catch (e) { return m[1]; }
+}
+function versionLess_(a, b) {
+  const pa = String(a).split(/[^0-9]+/).filter(Boolean).map(Number);
+  const pb = String(b).split(/[^0-9]+/).filter(Boolean).map(Number);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) < (pb[i] || 0);
+  }
+  return false;
+}
+function photoProxyKnownUnsupported_() {
+  if (photoProxySupported_ === false) return true;
+  if (BACKEND_VERSION_ && versionLess_(BACKEND_VERSION_, '2026-12-12.5.3')) { photoProxySupported_ = false; return true; }
+  return false;
+}
+function pumpPhotoQueue_() {
+  while (photoFetchActive_ < 4 && photoFetchQueue_.length) {
+    const job = photoFetchQueue_.shift();
+    photoFetchActive_++;
+    job.fn().then(job.resolve, job.reject).finally(() => { photoFetchActive_--; pumpPhotoQueue_(); });
+  }
+}
+function photoFetchQueued_(fn) {
+  return new Promise((resolve, reject) => { photoFetchQueue_.push({ fn: fn, resolve: resolve, reject: reject }); pumpPhotoQueue_(); });
+}
+// 取得照片顯示用 src：支援代理時回 dataUrl；舊後端/外部網址回原網址（降級）；失敗丟例外讓呼叫端顯示佔位
+function fetchPhotoDataUrl_(url, size) {
+  const fileId = driveFileIdFromUrl_(url);
+  if (!fileId) return Promise.resolve(url);
+  if (photoProxyKnownUnsupported_()) return Promise.resolve(url);
+  const key = fileId + '|' + size;
+  if (photoDataCache_.has(key)) return photoDataCache_.get(key);
+  const p = photoFetchQueued_(async () => {
+    const res = await api('getPhoto', { fileId: fileId, size: size }, { timeoutMs: 60000 });
+    if (res && res.ok && res.dataUrl) { photoProxySupported_ = true; return res.dataUrl; }
+    const msg = String((res && (res.error || res.message)) || '');
+    // 舊後端不認得 getPhoto：整站降級用原網址，不要每張都重試
+    if (/unknown|未知|不支援|unsupported|invalid action/i.test(msg) || photoProxyKnownUnsupported_()) {
+      photoProxySupported_ = false;
+      return url;
+    }
+    throw new Error(msg || '照片載入失敗');
+  });
+  photoDataCache_.set(key, p);
+  p.catch(() => { if (photoDataCache_.get(key) === p) photoDataCache_.delete(key); }); // 失敗不快取，之後可重試
+  return p;
+}
+// 產生懶載入照片 <img>：先放佔位圖，滑到附近才透過代理抓 thumb
+function photoImgHtml_(fullUrl, thumbUrl, extraAttrs, alt) {
+  const full = fullUrl || thumbUrl || '';
+  const thumb = thumbUrl || fullUrl || '';
+  return `<img src="${PHOTO_PLACEHOLDER_}" class="photo-loading" data-photo-url="${escapeHtml(full)}" data-photo-thumb="${escapeHtml(thumb)}" loading="lazy" alt="${escapeHtml(alt || '照片')}"${extraAttrs ? ' ' + extraAttrs : ''}>`;
+}
+function loadPhotoIntoImg_(img) {
+  if (!img || img.dataset.photoLoaded) return;
+  img.dataset.photoLoaded = '1';
+  const full = img.dataset.photoUrl || '';
+  const thumb = img.dataset.photoThumb || full;
+  const srcUrl = driveFileIdFromUrl_(thumb) ? thumb : full; // thumb/full 同一個 fileId，任一可解析即可
+  fetchPhotoDataUrl_(srcUrl, 'thumb').then(dataUrl => {
+    img.src = (dataUrl === srcUrl && thumb) ? thumb : dataUrl; // 降級時優先顯示縮圖網址
+    img.classList.remove('photo-loading');
+  }).catch(() => {
+    img.src = PHOTO_FAILED_;
+    img.classList.remove('photo-loading');
+    img.classList.add('photo-load-failed');
+    img.title = '照片載入失敗，確認已登入後重新整理再試';
+    delete img.dataset.photoLoaded; // 允許之後重掃重試
+  });
+}
+let photoLazyObserver_ = null;
+function scanLazyPhotos_(root) {
+  if (!root) return;
+  const imgs = [];
+  if (root.nodeType === 1 && root.matches && root.matches('img[data-photo-url]:not([data-photo-loaded])')) imgs.push(root);
+  if (root.querySelectorAll) root.querySelectorAll('img[data-photo-url]:not([data-photo-loaded])').forEach(el => imgs.push(el));
+  if (!imgs.length) return;
+  if (!('IntersectionObserver' in window)) { imgs.forEach(loadPhotoIntoImg_); return; }
+  if (!photoLazyObserver_) {
+    photoLazyObserver_ = new IntersectionObserver(entries => {
+      entries.forEach(en => { if (en.isIntersecting) { photoLazyObserver_.unobserve(en.target); loadPhotoIntoImg_(en.target); } });
+    }, { rootMargin: '300px' });
+  }
+  imgs.forEach(img => photoLazyObserver_.observe(img));
+}
+// 舊照片私有化完成後：清快取並把畫面上所有照片改走代理重新載入（原公開網址已失效）
+function reloadAllLazyPhotos_() {
+  photoDataCache_.clear();
+  document.querySelectorAll('img[data-photo-url]').forEach(img => {
+    delete img.dataset.photoLoaded;
+    img.classList.add('photo-loading');
+    img.classList.remove('photo-load-failed');
+    img.src = PHOTO_PLACEHOLDER_;
+  });
+  scanLazyPhotos_(document);
+}
+// 任何地方 innerHTML 新增的照片都自動納入懶載入，不必每個 render 函式自己呼叫
+(function initLazyPhotos_() {
+  const start = () => {
+    scanLazyPhotos_(document);
+    new MutationObserver(muts => {
+      muts.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1) scanLazyPhotos_(n); }));
+    }).observe(document.body, { childList: true, subtree: true });
+  };
+  if (document.body) start();
+  else document.addEventListener('DOMContentLoaded', start);
+})();
 // 產生某則紀錄的照片區塊 HTML：優先用 photoUrls（可能多張），
 // 沒有的話（例如舊快取資料）退回單張 photoUrl，確保不會漏顯示。
 // 多張照片時，點任一張都會用同一組 urls 開啟可以左右滑動切換的預覽，從點到的那張開始看。
@@ -4638,7 +5050,7 @@ function entryPhotosHtml(entry) {
   const meta = `${catIconRaw_(entry.category)} ${entry.category}${entry.date ? '　' + entry.date : ''}`;
   // 整組 urls / meta / text 存在外層容器的 data-* 上（只存一份，不用每張圖都重複一份），
   // 點擊時再由 openEntryPhotoPreview() 讀出來組成完整的可滑動預覽清單，避免 onclick 內嵌字串跳脫問題
-  return `<div class="${cls}" data-entry-id="${escapeHtml(entry.id)}" data-urls="${escapeHtml(JSON.stringify(urls))}" data-meta="${escapeHtml(meta)}" data-text="${escapeHtml(entry.text || '')}">${urls.map((u, i) => `<img src="${escapeHtml(thumbs[i] || u)}" loading="lazy" alt="紀錄照片" data-index="${i}" onclick="event.stopPropagation();openEntryPhotoPreview(this)">`).join('')}</div>`;
+  return `<div class="${cls}" data-entry-id="${escapeHtml(entry.id)}" data-urls="${escapeHtml(JSON.stringify(urls))}" data-meta="${escapeHtml(meta)}" data-text="${escapeHtml(entry.text || '')}">${urls.map((u, i) => photoImgHtml_(u, thumbs[i] || u, `data-index="${i}" onclick="event.stopPropagation();openEntryPhotoPreview(this)"`, '紀錄照片')).join('')}</div>`;
 }
 // 讀出縮圖所在容器上的整組照片資料，組成可以左右滑動切換的預覽清單，從點到的那張開始看
 function openEntryPhotoPreview(imgEl) {
@@ -4704,6 +5116,22 @@ const DELETE_MSGS = ['已經收起來了 🗑️', '刪掉了，沒問題的 �
 
 /* ================= 里程碑慶祝動畫 ================= */
 const CONFETTI_COLORS = ['#FF8C7A', '#A8DDB5', '#D3C0FF', '#FFE29A', '#A9DDEE', '#F5A3C7'];
+function skeletonHtml_(variant) {
+  if (variant === 'tiles') return '<div class="skeleton-block" aria-hidden="true"><div class="skeleton-row">' +
+    '<div class="skeleton-card"><div class="skeleton-line" style="width:55%;"></div><div class="skeleton-line" style="width:80%;margin-bottom:0;"></div></div>' +
+    '<div class="skeleton-card"><div class="skeleton-line" style="width:55%;"></div><div class="skeleton-line" style="width:80%;margin-bottom:0;"></div></div></div></div>';
+  if (variant === 'ring') return '<div class="skeleton-block" aria-hidden="true"><div class="skeleton-card" style="display:flex;gap:14px;align-items:center;">' +
+    '<div class="skeleton-line skeleton-circle" style="margin:0;"></div><div style="flex:1;"><div class="skeleton-line" style="width:45%;"></div>' +
+    '<div class="skeleton-line" style="width:85%;"></div><div class="skeleton-line" style="width:65%;margin-bottom:0;"></div></div></div></div>';
+  return '<div class="skeleton-block" aria-hidden="true">' + skeletonCards(2) + '</div>';
+}
+function emptyGuideHtml_(icon, title, desc, btnLabel, onclickJs) {
+  return '<div class="empty-guide"><div class="eg-icon" aria-hidden="true">' + icon + '</div>' +
+    '<div class="eg-title">' + escapeHtml(title) + '</div>' +
+    (desc ? '<div>' + escapeHtml(desc) + '</div>' : '') +
+    (btnLabel ? '<button type="button" class="eg-btn" onclick="' + onclickJs + '">' + escapeHtml(btnLabel) + '</button>' : '') +
+    '</div>';
+}
 function skeletonCards(n) {
   let html = '';
   for (let i = 0; i < n; i++) {
@@ -4751,15 +5179,13 @@ function hideQuickDone_() {
 }
 
 // 快速新增選單：手指最順手的兩個放最上面（一般紀錄／拍照記錄），其餘依常用度排列
+/* FAB：點按＝快速記一筆；長按（或右鍵／鍵盤上方向鍵）＝展開選單 */
 const FAB_MENU_ITEMS = [
-  { icon: '📝', label: '一般紀錄', type: 'log' },
-  { icon: '📷', label: '拍照記錄', type: 'photo' },
-  { icon: '⚡', label: '電力', type: 'electric' },
-  { icon: '💪', label: '運動', type: 'exercise' },
-  { icon: '⚖️', label: '體重', type: 'weight' },
-  { icon: '🌸', label: '身體狀況', type: 'condition' },
-  { icon: '📈', label: '股票交易', type: 'stock' },
-  { icon: '📜', label: '名言佳句', type: 'quote' }
+  { icon: 'pen', label: '紀錄', type: 'log' },
+  { icon: 'smile', label: '心情', type: 'mood' },
+  { icon: 'diet', label: '飲食', type: 'diet' },
+  { icon: 'scale', label: '體重', type: 'weight' },
+  { icon: 'camera', label: '拍照', type: 'photo' }
 ];
 let fabMenuOpen = false;
 function toggleFabMenu() {
@@ -4767,40 +5193,93 @@ function toggleFabMenu() {
 }
 function openFabMenu() {
   fabMenuOpen = true;
-  document.getElementById('fabBtn').classList.add('open');
+  const btn = document.getElementById('fabBtn');
+  btn.classList.add('open');
+  btn.setAttribute('aria-expanded', 'true');
   document.getElementById('fabBackdrop').classList.add('show');
   const container = document.getElementById('fabMiniContainer');
+  container.setAttribute('role', 'menu');
   container.innerHTML = FAB_MENU_ITEMS.map((item, i) => `
-    <button class="fab-mini" style="bottom:${88 + 56 * (i + 1)}px;" onclick="openRecordEntry('${escapeJsAttr_(item.type)}'); closeFabMenu();">
-      <span class="icon">${item.icon}</span>${item.label}
+    <button type="button" role="menuitem" class="fab-mini" style="bottom:calc(88px + env(safe-area-inset-bottom) + ${56 * (i + 1)}px);" onclick="closeFabMenu();openRecordEntry('${escapeJsAttr_(item.type)}');">
+      <span class="icon" aria-hidden="true">${iconSvg_(item.icon)}</span>${item.label}
     </button>
   `).join('');
-  // 讓 CSS transition 有機會跑起來，不要一插入 DOM 就直接是展開狀態
   requestAnimationFrame(() => {
     container.querySelectorAll('.fab-mini').forEach(el => el.classList.add('show'));
   });
 }
 function closeFabMenu() {
   fabMenuOpen = false;
-  document.getElementById('fabBtn').classList.remove('open');
+  const btn = document.getElementById('fabBtn');
+  if (btn) { btn.classList.remove('open'); btn.setAttribute('aria-expanded', 'false'); }
   document.getElementById('fabBackdrop').classList.remove('show');
   document.querySelectorAll('.fab-mini').forEach(el => el.classList.remove('show'));
   setTimeout(() => { if (!fabMenuOpen) document.getElementById('fabMiniContainer').innerHTML = ''; }, 200);
 }
+function fabAnyOverlayOpen_() {
+  return ['lockOverlay','appModalOverlay','settingsOverlay','onboardingOverlay','moreMenuOverlay','batchOverlay','photoLightbox','celebrateOverlay']
+    .some(id => { const el = document.getElementById(id); return el && el.classList.contains('show'); });
+}
+function updateFabVisibility_() {
+  document.body.classList.toggle('fab-hidden', fabAnyOverlayOpen_());
+  if (fabAnyOverlayOpen_() && fabMenuOpen) closeFabMenu();
+}
+function initFab_() {
+  const btn = document.getElementById('fabBtn');
+  if (!btn || btn.dataset.fabInit) return;
+  btn.dataset.fabInit = '1';
+  let pressTimer = null, longPressed = false;
+  const clearTimer = () => { if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; } };
+  btn.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    longPressed = false;
+    clearTimer();
+    pressTimer = setTimeout(() => {
+      longPressed = true;
+      try { if (navigator.vibrate) navigator.vibrate(12); } catch (err) {}
+      if (!fabMenuOpen) openFabMenu();
+    }, 450);
+  });
+  btn.addEventListener('pointerup', () => {
+    clearTimer();
+    if (longPressed) { longPressed = false; return; } // 長按已開選單，這次放開不要再觸發點按
+    if (fabMenuOpen) closeFabMenu();
+    else openRecordEntry('log');
+  });
+  btn.addEventListener('pointercancel', clearTimer);
+  btn.addEventListener('pointerleave', clearTimer);
+  btn.addEventListener('contextmenu', e => { e.preventDefault(); if (!fabMenuOpen) openFabMenu(); });
+  btn.addEventListener('click', e => {
+    // 鍵盤 Enter／Space 觸發的 click（detail=0）：點按記一筆；選單開著時先關閉
+    if (e.detail === 0) { if (fabMenuOpen) closeFabMenu(); else openRecordEntry('log'); }
+  });
+  btn.addEventListener('keydown', e => {
+    if (e.key === 'ArrowUp' && !fabMenuOpen) { e.preventDefault(); openFabMenu(); }
+    if (e.key === 'Escape' && fabMenuOpen) { e.preventDefault(); closeFabMenu(); }
+  });
+  // 登入畫面／modal／設定等 overlay 開啟時隱藏 FAB（監看 class 變化）
+  if (window.MutationObserver) {
+    const mo = new MutationObserver(updateFabVisibility_);
+    ['lockOverlay','appModalOverlay','settingsOverlay','onboardingOverlay','moreMenuOverlay','batchOverlay','photoLightbox','celebrateOverlay']
+      .forEach(id => { const el = document.getElementById(id); if (el) mo.observe(el, { attributes: true, attributeFilter: ['class'] }); });
+  }
+  updateFabVisibility_();
+}
+document.addEventListener('DOMContentLoaded', initFab_);
 
 // Phase01：「紀錄」Hub 卡片點擊後導去對應的既有輸入介面（Phase03 起 FAB 快速選單也共用這一個函式，避免兩套跳轉邏輯各改各的）
 // ---- 紀錄 Hub：分區、最近使用、今日狀態徽章 ----
 const RECORD_HUB_ITEMS_ = {
-  log: { icon: '📝', label: '一般生活紀錄', bg: 'var(--c-life)' },
-  mood: { icon: '💭', label: '心情', bg: 'var(--c-soul)' },
-  photo: { icon: '📷', label: '照片', bg: 'var(--c-soul)' },
-  quote: { icon: '📜', label: '名言佳句', bg: '#F0DDB0' },
-  exercise: { icon: '💪', label: '運動', bg: 'var(--c-fit)' },
-  weight: { icon: '⚖️', label: '體重', bg: 'var(--c-fit)' },
-  condition: { icon: '🩺', label: '身體狀況', bg: 'var(--c-other)' },
-  period: { icon: '🌸', label: '經期', bg: 'var(--c-show)' },
-  stock: { icon: '📈', label: '股票交易', bg: 'var(--c-culture)' },
-  electric: { icon: '⚡', label: '電力紀錄', bg: '#E8B930' }
+  log: { icon: 'pen', label: '一般生活紀錄', bg: 'var(--c-life)' },
+  mood: { icon: 'smile', label: '心情', bg: 'var(--c-soul)' },
+  photo: { icon: 'camera', label: '照片', bg: 'var(--c-soul)' },
+  quote: { icon: 'quote', label: '名言佳句', bg: '#F0DDB0' },
+  exercise: { icon: 'dumbbell', label: '運動', bg: 'var(--c-fit)' },
+  weight: { icon: 'scale', label: '體重', bg: 'var(--c-fit)' },
+  condition: { icon: 'pulse', label: '身體狀況', bg: 'var(--c-other)' },
+  period: { icon: 'flower', label: '經期', bg: 'var(--c-show)' },
+  stock: { icon: 'trending', label: '股票交易', bg: 'var(--c-culture)' },
+  electric: { icon: 'bolt', label: '電力紀錄', bg: '#E8B930' }
 };
 const RECORD_HUB_SECTIONS_ = [
   ['🌿 生活', ['mood', 'photo', 'quote']],
@@ -4827,16 +5306,16 @@ function rhStatus_(type) {
 }
 function rhCard_(type, primary) {
   const it = RECORD_HUB_ITEMS_[type], st = rhStatus_(type);
-  const inner = '<div class="rh-icon" style="background:' + it.bg + ';">' + it.icon + '</div><div><div class="rh-label">' + it.label + '</div><div class="rh-sub">' + st.sub + '</div></div>';
+  const inner = '<div class="rh-icon" style="background:' + it.bg + ';">' + iconSvg_(it.icon) + '</div><div><div class="rh-label">' + it.label + '</div><div class="rh-sub">' + st.sub + '</div></div>';
   const badge = st.badge ? '<span class="rh-badge' + (st.done ? ' done' : '') + '">' + (st.done ? '✓ ' : '') + st.badge + '</span>' : '';
   if (primary) return '<button type="button" class="record-hub-item rh-primary" onclick="openRecordEntry(\'' + type + '\')">' + inner + badge + '</button>';
-  return '<button type="button" class="record-hub-item" onclick="openRecordEntry(\'' + type + '\')">' + badge + '<div class="rh-icon" style="background:' + it.bg + ';">' + it.icon + '</div><div class="rh-label">' + it.label + '</div><div class="rh-sub">' + st.sub + '</div></button>';
+  return '<button type="button" class="record-hub-item" onclick="openRecordEntry(\'' + type + '\')">' + badge + '<div class="rh-icon" style="background:' + it.bg + ';">' + iconSvg_(it.icon) + '</div><div class="rh-label">' + it.label + '</div><div class="rh-sub">' + st.sub + '</div></button>';
 }
 function renderRecordHub_() {
   const el = document.getElementById('recordHubBody'); if (!el) return;
   let h = '<div class="record-hub-grid" style="margin-top:0;">' + rhCard_('log', true) + '</div>';
   const rec = rhRecents_();
-  if (rec.length) h += '<div class="rh-sec">🕘 最近使用</div><div class="rh-recent">' + rec.map(k => '<button type="button" class="rh-chip" onclick="openRecordEntry(\'' + k + '\')"><span>' + RECORD_HUB_ITEMS_[k].icon + '</span>' + RECORD_HUB_ITEMS_[k].label + '</button>').join('') + '</div>';
+  if (rec.length) h += '<div class="rh-sec">🕘 最近使用</div><div class="rh-recent">' + rec.map(k => '<button type="button" class="rh-chip" onclick="openRecordEntry(\'' + k + '\')">' + iconSvg_(RECORD_HUB_ITEMS_[k].icon) + RECORD_HUB_ITEMS_[k].label + '</button>').join('') + '</div>';
   RECORD_HUB_SECTIONS_.forEach(sec => {
     h += '<div class="rh-sec">' + sec[0] + '</div><div class="record-hub-grid' + (sec[1].length === 3 ? ' rh-g3' : '') + '">' + sec[1].map(k => rhCard_(k, false)).join('') + '</div>';
   });
@@ -4862,6 +5341,118 @@ function toggleHomeShortcuts() {
 }
 document.addEventListener('DOMContentLoaded', applyHomeShortcuts_);
 
+/* ===== 首頁卡片排序／隱藏（2026-12-12.6）=====
+   上半部卡片（提醒→常用功能）與下半部卡片（彙整→往年今日）各成一區，區內可上下移；
+   設定存 lifelog_home_cards，登出時由 clearAllLifelogStorage_ 一併清除。 */
+const HOME_CARDS_KEY_ = 'lifelog_home_cards';
+const HOME_CARD_ZONES_ = [
+  ['reminder','mood','overview','weight','shortcuts'],
+  ['summary','weekSummary','memory']
+];
+function homeCardEl_(id) { return document.querySelector('[data-card-id="' + id + '"]'); }
+function loadHomeCardsPref_() {
+  try {
+    const p = JSON.parse(localStorage.getItem(HOME_CARDS_KEY_) || 'null');
+    if (p && typeof p === 'object') return { order: Array.isArray(p.order) ? p.order : [], hidden: Array.isArray(p.hidden) ? p.hidden : [] };
+  } catch (e) {}
+  return { order: [], hidden: [] };
+}
+function saveHomeCardsPref_() {
+  const order = [];
+  document.querySelectorAll('#page-log [data-card-id]').forEach(el => order.push(el.dataset.cardId));
+  const hidden = [];
+  document.querySelectorAll('#page-log [data-card-id].home-card-hidden').forEach(el => hidden.push(el.dataset.cardId));
+  try { localStorage.setItem(HOME_CARDS_KEY_, JSON.stringify({ order: order, hidden: hidden })); } catch (e) {}
+}
+function refreshHomeCardTools_() {
+  document.querySelectorAll('#page-log .home-cards-zone').forEach(zone => {
+    const cards = Array.from(zone.querySelectorAll(':scope > [data-card-id]'));
+    cards.forEach((card, i) => {
+      const up = card.querySelector('[data-home-act="up"]');
+      const down = card.querySelector('[data-home-act="down"]');
+      const hide = card.querySelector('[data-home-act="hide"]');
+      if (up) up.disabled = i === 0;
+      if (down) down.disabled = i === cards.length - 1;
+      if (hide) hide.textContent = card.classList.contains('home-card-hidden') ? '顯示' : '隱藏';
+    });
+  });
+}
+function initHomeCards_() {
+  const page = document.getElementById('page-log');
+  if (!page || page.dataset.homeCardsInit) return;
+  page.dataset.homeCardsInit = '1';
+  HOME_CARD_ZONES_.forEach(ids => {
+    const els = ids.map(homeCardEl_).filter(Boolean);
+    if (!els.length) return;
+    const zone = document.createElement('div');
+    zone.className = 'home-cards-zone';
+    els[0].parentNode.insertBefore(zone, els[0]);
+    els.forEach(el => zone.appendChild(el));
+  });
+  injectHomeCardTools_();
+  // 套用已存的順序（區內排序，未知 id 忽略）與隱藏
+  const pref = loadHomeCardsPref_();
+  if (pref.order.length) {
+    page.querySelectorAll('.home-cards-zone').forEach(zone => {
+      const cards = Array.from(zone.querySelectorAll(':scope > [data-card-id]'));
+      cards.sort((a, b) => {
+        const ai = pref.order.indexOf(a.dataset.cardId), bi = pref.order.indexOf(b.dataset.cardId);
+        return (ai === -1 ? 999 : ai) - (bi === -1 ? 999 : bi);
+      }).forEach(el => zone.appendChild(el));
+    });
+  }
+  pref.hidden.forEach(id => { const el = homeCardEl_(id); if (el) el.classList.add('home-card-hidden'); });
+  refreshHomeCardTools_();
+}
+function injectHomeCardTools_() {
+  // 編輯工具列（平時隱藏，編輯模式才顯示）；減肥小卡等會重寫 innerHTML，缺了就補注入
+  document.querySelectorAll('#page-log [data-card-id]').forEach(card => {
+    if (card.querySelector(':scope > .home-card-tools')) return;
+    const tools = document.createElement('div');
+    tools.className = 'home-card-tools';
+    tools.innerHTML = '<span class="hct-name">' + escapeHtml(card.dataset.cardName || card.dataset.cardId) + '</span>' +
+      '<button type="button" data-home-act="up" aria-label="上移這張卡片">↑</button>' +
+      '<button type="button" data-home-act="down" aria-label="下移這張卡片">↓</button>' +
+      '<button type="button" data-home-act="hide">隱藏</button>';
+    card.insertBefore(tools, card.firstChild);
+  });
+}
+function toggleHomeEdit_() {
+  initHomeCards_();
+  injectHomeCardTools_();
+  const on = document.body.classList.toggle('home-editing');
+  const btn = document.getElementById('homeEditBtn');
+  if (btn) { btn.textContent = on ? '✓ 完成編輯' : '✏️ 編輯首頁'; btn.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+  if (on) showToast('用 ↑↓ 調整順序，或隱藏不常用的卡片', 2600);
+  refreshHomeCardTools_();
+}
+document.addEventListener('click', function (e) {
+  if (!document.body.classList.contains('home-editing')) return;
+  const toolBtn = e.target && e.target.closest ? e.target.closest('[data-home-act]') : null;
+  if (toolBtn) {
+    e.preventDefault(); e.stopPropagation();
+    const card = toolBtn.closest('[data-card-id]');
+    if (!card) return;
+    const act = toolBtn.dataset.homeAct;
+    if (act === 'hide') {
+      card.classList.toggle('home-card-hidden');
+    } else {
+      const sib = act === 'up' ? card.previousElementSibling : card.nextElementSibling;
+      if (sib && sib.hasAttribute('data-card-id')) {
+        if (act === 'up') card.parentNode.insertBefore(card, sib);
+        else card.parentNode.insertBefore(sib, card);
+      }
+    }
+    saveHomeCardsPref_();
+    refreshHomeCardTools_();
+    return;
+  }
+  // 編輯模式下點卡片本身不要觸發卡片原有功能（例如減肥卡跳頁、常用功能按鈕）
+  const card = e.target && e.target.closest ? e.target.closest('#page-log [data-card-id]') : null;
+  if (card) { e.preventDefault(); e.stopPropagation(); }
+}, true);
+document.addEventListener('DOMContentLoaded', initHomeCards_);
+
 // 直接跳到健身首頁的體重輸入框（紀錄 Hub、快速新增選單、統計頁體重卡共用）
 function goRecordWeight_() {
   switchTab('page-fit');
@@ -4886,6 +5477,14 @@ function openRecordEntry(type) {
       const ta = document.getElementById('textInput');
       if (ta) { if (type === 'log') ta.scrollIntoView({ behavior: 'smooth', block: 'center' }); ta.focus(); }
     }, 80);
+  } else if (type === 'diet') {
+    switchTab('page-weight');
+    setTimeout(() => {
+      const t = document.getElementById('wlDietFormTitle');
+      if (t) t.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const el = document.getElementById('wlDietName');
+      if (el) el.focus({ preventScroll: true });
+    }, 120);
   } else if (type === 'electric') {
     switchTab('page-electric');
     setTimeout(() => {
@@ -4938,6 +5537,8 @@ function reloadCurrentTab() {
   else if (id === 'page-stock') loadStockPage();
   else if (id === 'page-period') loadPeriodPage();
   else if (id === 'page-electric') loadElectricPage();
+  else if (id === 'page-calendar') loadCalendarPage();
+  else if (id === 'page-quotes') loadQuotesPage();
 }
 document.addEventListener('touchstart', e => {
   if (window.scrollY <= 0) { ptrStartY = e.touches[0].clientY; ptrPulling = true; ptrDist = 0; }
@@ -4957,7 +5558,13 @@ document.addEventListener('touchend', () => {
   const indicator = document.getElementById('ptrIndicator');
   indicator.style.opacity = 0;
   indicator.style.transform = 'translateX(-50%) translateY(-10px)';
-  if (ptrDist > 55) { vibrate(10); reloadCurrentTab(); showToast('刷新好了 🔄', 1400); }
+  if (ptrDist > 55 && !anyOverlayOpen_()) {
+    vibrate(10);
+    indicator.classList.add('ptr-spin');
+    reloadCurrentTab();
+    setTimeout(() => { indicator.classList.remove('ptr-spin'); indicator.style.opacity = 0; indicator.style.transform = 'translateX(-50%) translateY(-10px)'; }, 700);
+    showToast('刷新好了 🔄', 1400);
+  }
   ptrDist = 0;
 });
 
@@ -5072,12 +5679,138 @@ function pageBack_(fallback) {
   const t = (prevPageId_ && prevPageId_ !== 'page-quotes' && document.getElementById(prevPageId_)) ? prevPageId_ : fallback;
   switchTab(t);
 }
+/* ===== 介面優化第三批（2026-12-12.8）：互動手感 ===== */
+function anyOverlayOpen_() {
+  if (typeof fabAnyOverlayOpen_ === 'function' && fabAnyOverlayOpen_()) return true;
+  const sb = document.getElementById('searchBar');
+  return !!(sb && sb.classList.contains('show'));
+}
+/* 字體大小三段 */
+const FONTSIZE_KEY_ = 'lifelog_fontsize';
+function getFontSizePreference_() {
+  try { const v = localStorage.getItem(FONTSIZE_KEY_); return ['small','medium','large'].includes(v) ? v : 'medium'; } catch (e) { return 'medium'; }
+}
+function applyFontSizePreference_() {
+  const pref = getFontSizePreference_();
+  document.documentElement.dataset.fontsize = pref;
+  document.querySelectorAll('[data-fontsize-pref]').forEach(btn => {
+    const active = btn.dataset.fontsizePref === pref;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+  });
+}
+function setFontSizePreference_(pref) {
+  if (!['small','medium','large'].includes(pref)) pref = 'medium';
+  try { localStorage.setItem(FONTSIZE_KEY_, pref); } catch (e) {}
+  applyFontSizePreference_();
+}
+/* 左右滑切換主要分頁（可關閉） */
+const SWIPE_NAV_KEY_ = 'lifelog_swipe_nav';
+function swipeNavEnabled_() {
+  try { return localStorage.getItem(SWIPE_NAV_KEY_) !== 'off'; } catch (e) { return true; }
+}
+function setSwipeNavEnabled_(on) {
+  try { localStorage.setItem(SWIPE_NAV_KEY_, on ? 'on' : 'off'); } catch (e) {}
+}
+function applyInteractionPrefs_() {
+  applyFontSizePreference_();
+  const t = document.getElementById('swipeNavToggle');
+  if (t) t.checked = swipeNavEnabled_();
+}
+document.addEventListener('DOMContentLoaded', applyInteractionPrefs_);
+const SWIPE_NAV_PAGES_ = ['page-log', 'page-record-hub', 'page-memory', 'page-stats'];
+let swipeStart_ = null;
+document.addEventListener('touchstart', e => {
+  swipeStart_ = null;
+  if (!swipeNavEnabled_() || anyOverlayOpen_()) return;
+  if (!e.touches || e.touches.length !== 1) return;
+  const t = e.touches[0];
+  const target = e.target;
+  if (target && target.closest && target.closest('input,textarea,select,svg,canvas,[data-no-swipe],.cal-grid,.tabbar,.fab,.fab-mini')) return;
+  // 目標在可橫向捲動的容器內（圖表列、chip 列等）就不攔截
+  let el = target;
+  while (el && el !== document.body) {
+    if (el.scrollWidth > el.clientWidth + 4) {
+      const ox = getComputedStyle(el).overflowX;
+      if (ox === 'auto' || ox === 'scroll') return;
+    }
+    el = el.parentElement;
+  }
+  swipeStart_ = { x: t.clientX, y: t.clientY, at: Date.now(), edge: t.clientX < 28 || t.clientX > window.innerWidth - 28 };
+}, { passive: true });
+document.addEventListener('touchend', e => {
+  if (!swipeStart_) return;
+  const start = swipeStart_; swipeStart_ = null;
+  if (!e.changedTouches || !e.changedTouches.length) return;
+  const t = e.changedTouches[0];
+  const dx = t.clientX - start.x, dy = t.clientY - start.y;
+  if (Date.now() - start.at > 650) return;
+  if (Math.abs(dx) < (start.edge ? 55 : 80)) return;
+  if (Math.abs(dx) < Math.abs(dy) * 1.8) return; // 明確水平滑動才觸發
+  const active = document.querySelector('.page.active');
+  if (!active) return;
+  let idx = SWIPE_NAV_PAGES_.indexOf(active.id);
+  if (idx === -1) idx = SWIPE_NAV_PAGES_.indexOf('page-memory'); // 回顧子分頁視為回顧
+  if (idx === -1) return;
+  const next = dx < 0 ? idx + 1 : idx - 1;
+  if (next < 0 || next >= SWIPE_NAV_PAGES_.length) return;
+  if (typeof vibrate === 'function') vibrate(8);
+  switchTab(SWIPE_NAV_PAGES_[next]);
+}, { passive: true });
+/* 設定頁搜尋 */
+const SETTINGS_TABS_ = [
+  { tab: 'nav', pageId: 'settingsPageNav', label: '🧭 導航' },
+  { tab: 'data', pageId: 'settingsPageData', label: '💾 資料' },
+  { tab: 'cats', pageId: 'settingsPageCats', label: '🏷️ 分類' },
+  { tab: 'account', pageId: 'settingsPageAccount', label: '👤 帳號' },
+  { tab: 'other', pageId: 'settingsPageOther', label: '⋯ 其他' }
+];
+let settingsSearchIndex_ = null;
+function buildSettingsSearchIndex_() {
+  const index = [];
+  SETTINGS_TABS_.forEach(t => {
+    const page = document.getElementById(t.pageId);
+    if (!page) return;
+    page.querySelectorAll(':scope > .card').forEach((card, i) => {
+      if (!card.id) card.id = 'settingsCard_' + t.tab + '_' + i;
+      const titleEl = card.querySelector('.tool-name,.field-label');
+      const title = titleEl ? titleEl.textContent.trim().replace(/\s+/g, ' ') : t.label;
+      index.push({ tab: t.tab, tabLabel: t.label, cardId: card.id, title: title, text: (card.textContent || '').replace(/\s+/g, ' ').toLowerCase() });
+    });
+  });
+  return index;
+}
+function handleSettingsSearch_(value) {
+  const box = document.getElementById('settingsSearchResults');
+  if (!box) return;
+  const q = String(value || '').trim().toLowerCase();
+  if (!q) { box.classList.remove('show'); box.innerHTML = ''; return; }
+  if (!settingsSearchIndex_) settingsSearchIndex_ = buildSettingsSearchIndex_();
+  const hits = settingsSearchIndex_.filter(item => item.title.toLowerCase().includes(q) || item.text.includes(q)).slice(0, 12);
+  box.classList.add('show');
+  box.innerHTML = hits.length
+    ? hits.map(h => `<button type="button" class="settings-search-item" onclick="jumpToSetting_('${escapeJsAttr_(h.tab)}','${escapeJsAttr_(h.cardId)}')"><span>${escapeHtml(h.title)}</span><span class="ssi-tab">${escapeHtml(h.tabLabel)}</span></button>`).join('')
+    : '<div class="tool-desc" style="padding:4px 2px;">找不到符合的設定，換個關鍵字試試（例如：深色、字體、備份、資安、AI）</div>';
+}
+function jumpToSetting_(tab, cardId) {
+  switchSettingsTab(tab);
+  const card = document.getElementById(cardId);
+  if (!card) return;
+  setTimeout(() => {
+    card.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    card.classList.add('settings-card-flash');
+    setTimeout(() => card.classList.remove('settings-card-flash'), 1800);
+  }, 60);
+}
+
 function switchTab(pageId) {
   const curActive = document.querySelector('.page.active');
   if (curActive && curActive.id !== pageId) prevPageId_ = curActive.id;
   if (pageId !== 'page-log' && typeof hideWallReturnBar_ === 'function') hideWallReturnBar_();
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-  document.getElementById(pageId).classList.add('active');
+  const targetPage_ = document.getElementById(pageId);
+  targetPage_.classList.add('active');
+  targetPage_.classList.remove('page-enter'); void targetPage_.offsetWidth; targetPage_.classList.add('page-enter');
   const activeNavGroup = navGroupForPage(pageId);
   document.querySelectorAll('.tab-btn[data-group]').forEach(b => b.classList.toggle('active', b.dataset.group === activeNavGroup));
   updateReviewSubtabActive(pageId);
@@ -5501,8 +6234,9 @@ function switchSettingsTab(tab) {
   document.getElementById('stabOther').classList.toggle('active', tab === 'other');
   if (tab === 'nav') loadTabOrderSettings();
   if (tab === 'cats') renderCatManagerList();
-  if (tab === 'other') { loadAISettings(); loadReminderSettings(); renderAppVersion_(); renderInstallState_(); applyThemePreference_(); loadYearlyReportProgress_(); }
+  if (tab === 'other') { applyInteractionPrefs_(); loadAISettings(); loadReminderSettings(); renderAppVersion_(); renderInstallState_(); applyThemePreference_(); loadYearlyReportProgress_(); }
   if (tab === 'data') { loadDataHub_(); initArchiveYearInput_(); loadJsonBackups_(); }
+  if (tab === 'account') loadAIPrivacy_();
 }
 async function runHealthCheck() {
   const area = document.getElementById('healthCheckResult');
@@ -5527,6 +6261,157 @@ async function runHealthCheck() {
     if (siteUrlInput && !siteUrlInput.value) siteUrlInput.value = result.siteUrl || '';
   } catch (err) {
     area.innerHTML = `<div class="tool-result-box">檢查失敗：${escapeHtml(err.message)}（代表 GAS_URL 本身可能有問題）</div>`;
+  }
+}
+
+/* ================= 資安檢查（2026-12-12.5.3） =================
+   securityCheck 只回狀態、不含任何金鑰值；前端容忍後端回 checks 陣列或扁平物件兩種形狀。 */
+const SECURITY_LABELS_ = {
+  photos: '照片分享狀態', photoSharing: '照片分享狀態', photosPublic: '公開照片', publicPhotos: '公開照片',
+  spreadsheet: '試算表分享狀態', spreadsheetSharing: '試算表分享', sheetSharing: '試算表分享',
+  drive: 'Drive 資料夾分享', driveSharing: 'Drive 分享', folderSharing: 'Drive 資料夾分享',
+  auth: '登入驗證', authentication: '登入驗證', passcode: '通關密碼', googleLogin: 'Google 登入',
+  ai: 'AI 隱私', aiPrivacy: 'AI 隱私', aiMode: 'AI 隱私',
+  line: 'LINE Webhook', lineWebhook: 'LINE Webhook', healthSync: '健康同步金鑰', sessions: '登入工作階段'
+};
+function securityStatusOk_(v) {
+  if (typeof v === 'boolean') return v;
+  if (v && typeof v === 'object') {
+    if (typeof v.ok === 'boolean') return v.ok;
+    if (typeof v.pass === 'boolean') return v.pass;
+    if (v.status != null) return securityStatusOk_(String(v.status));
+    return null;
+  }
+  const t = String(v == null ? '' : v).toLowerCase();
+  if (['ok', 'pass', 'good', 'safe', 'green', 'private', 'true'].indexOf(t) !== -1) return true;
+  if (['fail', 'bad', 'danger', 'red', 'public', 'warn', 'warning', 'false'].indexOf(t) !== -1) return false;
+  return null;
+}
+function normalizeSecurityChecks_(res) {
+  const arr = res && (res.checks || res.items || res.results);
+  if (Array.isArray(arr)) {
+    return arr.map(c => {
+      if (!c || typeof c !== 'object') return { name: String(c), ok: null, detail: '' };
+      return {
+        name: c.name || c.label || c.title || SECURITY_LABELS_[c.key] || c.key || '檢查項目',
+        ok: securityStatusOk_(c),
+        detail: c.detail || c.message || c.desc || c.description || ''
+      };
+    });
+  }
+  const out = [];
+  Object.keys(res || {}).forEach(k => {
+    if (k === 'ok' || k === 'backendVersion') return;
+    const v = res[k];
+    const name = SECURITY_LABELS_[k] || k;
+    if (typeof v === 'boolean') out.push({ name: name, ok: (k === 'photosPublic' || k === 'publicPhotos') ? !v : v, detail: '' }); // 「有公開照片」為 true 才是壞事，語意反轉
+    else if (v && typeof v === 'object' && !Array.isArray(v)) {
+      out.push({ name: v.name || v.label || name, ok: securityStatusOk_(v), detail: v.detail || v.message || v.desc || '' });
+    } else if (v != null && v !== '') {
+      let detail = String(v);
+      if ((k === 'aiPrivacy' || k === 'aiMode' || k === 'aiPrivacyMode')) {
+        detail = v === 'disable' ? '已停用所有 AI（隱私模式），日記內容不會送到外部 AI 服務' : 'AI 功能開啟中';
+      }
+      out.push({ name: name, ok: securityStatusOk_(v), detail: detail });
+    }
+  });
+  return out;
+}
+async function runSecurityCheck_() {
+  const area = document.getElementById('securityCheckResult');
+  const btn = document.getElementById('securityCheckBtn');
+  if (btn) btn.disabled = true;
+  area.innerHTML = '檢查中… 🔍';
+  try {
+    const res = await api('securityCheck', {}, { timeoutMs: 60000 });
+    if (!res || res.error || res.ok === false) throw new Error((res && (res.error || res.message)) || '檢查失敗');
+    const items = normalizeSecurityChecks_(res);
+    area.innerHTML = items.length
+      ? items.map(i => `<div class="sec-check-item"><span>${i.ok === true ? '✅' : (i.ok === false ? '🔴' : 'ℹ️')}</span><div><div class="sec-check-name">${escapeHtml(i.name)}</div>${i.detail ? `<div class="sec-check-detail">${escapeHtml(i.detail)}</div>` : ''}</div></div>`).join('')
+      : '後端沒有回傳檢查項目，請確認後端已更新到 2026-12-12.5.3 並重新部署。';
+    const mode = res.aiPrivacyMode || res.aiPrivacy || res.aiMode;
+    if (mode === 'disable' || mode === 'off') syncAIPrivacyToggle_(mode);
+  } catch (err) {
+    area.innerHTML = '檢查失敗：' + escapeHtml(err.message) + '（若後端尚未更新到 .5.3，請先把新版 Code.gs 貼回 Apps Script 並重新部署）';
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+let privatizingPhotos_ = false;
+async function privatizePhotos_() {
+  if (privatizingPhotos_) return;
+  const confirmed = await showConfirm('將把所有舊照片的分享權限改為私人（只有你本人能看，知道連結也看不到）。照片不會被刪除，App 內照常顯示。確定要執行嗎？');
+  if (!confirmed) return;
+  privatizingPhotos_ = true;
+  const btn = document.getElementById('privatizePhotosBtn');
+  const area = document.getElementById('privatizePhotosResult');
+  if (btn) btn.disabled = true;
+  let done = 0, failed = 0, remaining = null, rounds = 0, offset = 0;
+  try {
+    while (rounds < 200) {
+      rounds++;
+      const res = await api('privatizePhotos', { offset: offset }, { timeoutMs: 120000 });
+      if (!res || res.error || res.ok === false) throw new Error((res && (res.error || res.message)) || '執行失敗');
+      const d = Number(res.processed != null ? res.processed : res.done) || 0, f = Number(res.failed) || 0;
+      if (res.nextOffset != null) offset = Number(res.nextOffset) || offset;
+      remaining = (res.remaining == null) ? null : Number(res.remaining);
+      done += d; failed += f;
+      area.textContent = `處理中… 已改為私人 ${done} 張${failed ? `，失敗 ${failed} 張` : ''}${remaining == null ? '' : `，還剩 ${remaining} 張`}`;
+      if (remaining != null && remaining <= 0) break;
+      if (remaining == null || (d === 0 && f === 0)) break; // 沒有進展就停，避免無限迴圈
+    }
+    photoProxySupported_ = true; // 已私有化，之後一律走代理
+    reloadAllLazyPhotos_(); // 畫面上的照片改走代理重載（原公開網址已失效）
+    area.textContent = (remaining != null && remaining > 0)
+      ? `已改為私人 ${done} 張${failed ? `，失敗 ${failed} 張` : ''}，還剩 ${remaining} 張沒有處理完，可以再按一次繼續。`
+      : `✅ 完成：共 ${done} 張照片已改為私人${failed ? `，${failed} 張失敗（可能已被刪除或權限不足）` : ''}。之後只有登入的你能看到照片。`;
+    showToast('照片私有化完成 🔒');
+  } catch (err) {
+    area.textContent = '執行失敗：' + err.message + `（已處理 ${done} 張；若後端尚未更新到 .5.3，請先重新部署後端）`;
+  } finally {
+    privatizingPhotos_ = false;
+    if (btn) btn.disabled = false;
+  }
+}
+let aiPrivacyMode_ = null; // 'off'=AI 開啟 'disable'=停用所有 AI（隱私模式）
+function syncAIPrivacyToggle_(mode) {
+  aiPrivacyMode_ = mode;
+  const t = document.getElementById('aiPrivacyToggle');
+  if (t) t.checked = (mode === 'disable');
+  const st = document.getElementById('aiPrivacyStatus');
+  if (st) st.textContent = mode === 'disable'
+    ? '目前：已停用所有 AI，日記內容不會送到外部 AI 服務。'
+    : '目前：AI 功能開啟中（彙整時，內容會送到你設定的 AI 服務）。';
+}
+async function loadAIPrivacy_() {
+  try {
+    const res = await api('getAIPrivacy');
+    const mode = res && (res.mode || res.aiPrivacyMode || res.aiPrivacy);
+    if (mode === 'disable' || mode === 'off') { syncAIPrivacyToggle_(mode); return; }
+    throw new Error('無法辨識回應');
+  } catch (err) {
+    const st = document.getElementById('aiPrivacyStatus');
+    if (st && aiPrivacyMode_ === null) st.textContent = '無法讀取 AI 隱私設定（後端更新到 .5.3 後可用）。';
+  }
+}
+async function setAIPrivacy_(disable) {
+  const mode = disable ? 'disable' : 'off';
+  if (disable) {
+    const confirmed = await showConfirm('開啟隱私模式後，日記內容不會送到 Gemini／Groq／OpenRouter，但 AI 彙整、回饋、減肥週報、語錄等 AI 功能都會停用。確定嗎？');
+    if (!confirmed) { syncAIPrivacyToggle_(aiPrivacyMode_ || 'off'); return; }
+  }
+  const t = document.getElementById('aiPrivacyToggle');
+  if (t) t.disabled = true;
+  try {
+    const res = await api('setAIPrivacy', { mode: mode });
+    if (!res || res.error || res.ok === false) throw new Error((res && (res.error || res.message)) || '設定失敗');
+    syncAIPrivacyToggle_((res.mode === 'disable' || res.mode === 'off') ? res.mode : mode);
+    showToast(disable ? '已停用所有 AI 🔒' : 'AI 功能已恢復');
+  } catch (err) {
+    syncAIPrivacyToggle_(aiPrivacyMode_ || 'off');
+    showToast('設定失敗：' + err.message, 3200);
+  } finally {
+    if (t) t.disabled = false;
   }
 }
 
@@ -5794,17 +6679,17 @@ async function persistCategoryOrder() {
 
 /* ================= 分頁順序（設定頁「分頁順序」仍保留，供舊資料／未來擴充使用） ================= */
 const TAB_META = {
-  'page-log': { icon: '📝', label: '今天' },
-  'page-fit': { icon: '💪', label: '健身' },
-  'page-weight': { icon: '🥗', label: '減肥' },
-  'page-tickets': { icon: '🎟️', label: '票根' },
-  'page-photos': { icon: '🖼️', label: '相片' },
-  'page-calendar': { icon: '📅', label: '月曆' },
-  'page-stats': { icon: '📊', label: '統計' },
-  'page-memory': { icon: '🕰️', label: '回顧' },
-  'page-stock': { icon: '📈', label: '股票' },
-  'page-period': { icon: '🌷', label: '經期' },
-  'page-electric': { icon: '⚡', label: '電力紀錄' }
+  'page-log': { icon: 'home', label: '今天' },
+  'page-fit': { icon: 'dumbbell', label: '健身' },
+  'page-weight': { icon: 'diet', label: '減肥' },
+  'page-tickets': { icon: 'ticket', label: '票根' },
+  'page-photos': { icon: 'photo', label: '相片' },
+  'page-calendar': { icon: 'calendar', label: '月曆' },
+  'page-stats': { icon: 'chart', label: '統計' },
+  'page-memory': { icon: 'clock', label: '回顧' },
+  'page-stock': { icon: 'trending', label: '股票' },
+  'page-period': { icon: 'flower', label: '經期' },
+  'page-electric': { icon: 'bolt', label: '電力紀錄' }
 };
 const MAX_PRIMARY_TABS = 4;
 const DEFAULT_TAB_ORDER = ['page-log', 'page-fit', 'page-weight', 'page-calendar', 'page-stats', 'page-tickets', 'page-photos', 'page-memory', 'page-stock', 'page-period', 'page-electric'];
@@ -5826,33 +6711,33 @@ function mergeTabOrder(order) {
 // Phase01：底部主導覽固定為「使用者情境型」5 個入口，不再依照 mergeTabOrder 的自訂順序顯示。
 // 舊的「設定 → 分頁順序」仍然有效，但現在只用來排序「更多」選單裡的項目（見 openMoreMenu）。
 const MAIN_NAV_ITEMS = [
-  { group: 'today', icon: '🏠', label: '今天', page: 'page-log' },
-  { group: 'record', icon: '✍️', label: '紀錄', page: 'page-record-hub' },
-  { group: 'review', icon: '🕰️', label: '回顧', page: 'page-memory' },
-  { group: 'stats', icon: '📊', label: '統計', page: 'page-stats' },
-  { group: 'more', icon: '☰', label: '更多' }
+  { group: 'today', icon: 'home', label: '今天', page: 'page-log' },
+  { group: 'record', icon: 'pen', label: '紀錄', page: 'page-record-hub' },
+  { group: 'review', icon: 'clock', label: '回顧', page: 'page-memory' },
+  { group: 'stats', icon: 'chart', label: '統計', page: 'page-stats' },
+  { group: 'more', icon: 'grid', label: '更多' }
 ];
 // 「更多」Bottom Sheet 固定內容：健身／股票／經期／電表／設定／使用教學
 // 前 4 個（有 page 的項目）會依照使用者在「設定 → 分頁順序」存的順序排列，設定／使用教學固定排最後。
 const MORE_MENU_GROUPS = [
   { title: '📚 收藏與回顧', items: [
-    { icon: '📜', label: '名言佳句', page: 'page-quotes' },
-    { icon: '🎟️', label: '票根牆', page: 'page-tickets' },
-    { icon: '🖼️', label: '相片牆', page: 'page-photos' },
-    { icon: '📅', label: '月曆', page: 'page-calendar' }
+    { icon: 'quote', label: '名言佳句', page: 'page-quotes' },
+    { icon: 'ticket', label: '票根牆', page: 'page-tickets' },
+    { icon: 'photo', label: '相片牆', page: 'page-photos' },
+    { icon: 'calendar', label: '月曆', page: 'page-calendar' }
   ] },
   { title: '💪 健康', items: [
-    { icon: '💪', label: '健身', page: 'page-fit' },
-    { icon: '🥗', label: '減肥', page: 'page-weight' },
-    { icon: '🌸', label: '經期', page: 'page-period' }
+    { icon: 'dumbbell', label: '健身', page: 'page-fit' },
+    { icon: 'diet', label: '減肥', page: 'page-weight' },
+    { icon: 'flower', label: '經期', page: 'page-period' }
   ] },
   { title: '🏠 家用與財務', items: [
-    { icon: '⚡', label: '電力紀錄', page: 'page-electric' },
-    { icon: '📈', label: '股票', page: 'page-stock' }
+    { icon: 'bolt', label: '電力紀錄', page: 'page-electric' },
+    { icon: 'trending', label: '股票', page: 'page-stock' }
   ] },
   { title: '⚙️ 系統', items: [
-    { icon: '⚙️', label: '設定', action: 'settings' },
-    { icon: '❔', label: '使用教學', action: 'tutorial' }
+    { icon: 'sliders', label: '設定', action: 'settings' },
+    { icon: 'help', label: '使用教學', action: 'tutorial' }
   ] }
 ];
 const MORE_MENU_ITEMS = MORE_MENU_GROUPS.reduce((a, g) => a.concat(g.items), []);
@@ -5875,13 +6760,13 @@ function renderTabbarButtons(order) {
     if (item.group === 'more') {
       return `
         <button class="tab-btn${activeGroup === 'more' ? ' active' : ''}" id="moreTabBtn" data-group="more" onclick="openMoreMenu()">
-          <span class="icon">${item.icon}</span>${item.label}
+          <span class="icon">${iconSvg_(item.icon)}</span>${item.label}
         </button>
       `;
     }
     return `
       <button class="tab-btn${activeGroup === item.group ? ' active' : ''}" data-group="${item.group}" data-page="${item.page}" onclick="switchTab('${escapeJsAttr_(item.page)}')">
-        <span class="icon">${item.icon}</span>${item.label}
+        <span class="icon">${iconSvg_(item.icon)}</span>${item.label}
       </button>
     `;
   }).join('');
@@ -5891,7 +6776,7 @@ function openMoreMenu() {
   const activeId = act ? act.id : '';
   const tile = item => {
     const action = item.action === 'settings' ? 'toggleSettings()' : item.action === 'tutorial' ? 'toggleOnboarding(true)' : `switchTab('${item.page}')`;
-    return `<button type="button" class="more-menu-item${item.page === activeId ? ' active' : ''}" onclick="${action};closeMoreMenu();"><span class="icon">${item.icon}</span><span class="label">${item.label}</span></button>`;
+    return `<button type="button" class="more-menu-item${item.page === activeId ? ' active' : ''}" onclick="${action};closeMoreMenu();"><span class="icon">${iconSvg_(item.icon)}</span><span class="label">${item.label}</span></button>`;
   };
   document.getElementById('moreMenuGrid').innerHTML = MORE_MENU_GROUPS.map(g => {
     const items = g.items.slice().sort((a, b) => {
@@ -5927,7 +6812,7 @@ function renderTabOrderList(order) {
     row.dataset.id = id;
     row.innerHTML = `
       <div class="cm-drag-handle">⠿</div>
-      <div class="cm-swatch" style="background:var(--input-bg);">${meta.icon}</div>
+      <div class="cm-swatch" style="background:var(--input-bg);color:var(--accent-dark);">${iconSvg_(meta.icon)}</div>
       <div class="cm-name">${escapeHtml(meta.label)}</div>
       <div class="cm-order-arrows">
         <button class="cm-arrow-btn" ${i === 0 ? 'disabled' : ''} data-act="moveTabRow" data-id="${id}" data-dir="-1">▲</button>
@@ -6291,11 +7176,11 @@ function renderEntriesList() {
   document.getElementById('viewModeBtn').classList.toggle('active', entriesGroupMode);
   document.getElementById('viewModeBtn').textContent = entriesGroupMode ? '⏱ 依時間排序' : '🗂 依類別分組';
   if (!loadedEntries.length) {
-    listEl.innerHTML = '<div class="empty-state">這天還沒有任何紀錄 🌱<br>寫下第一筆吧</div>';
+    listEl.innerHTML = emptyGuideHtml_('🌱', '這天還沒有任何紀錄', '寫下第一筆，讓今天留下痕跡吧', '＋ 記一筆', 'expandQuickAddCard()');
     return;
   }
   if (!entries.length) {
-    listEl.innerHTML = '<div class="empty-state">這個類別這天沒有紀錄</div>';
+    listEl.innerHTML = emptyGuideHtml_('🍃', '這個類別這天沒有紀錄', '換個類別看看，或補記一筆', '＋ 記一筆', 'expandQuickAddCard()');
     return;
   }
   listEl.innerHTML = '';
@@ -6730,7 +7615,7 @@ function renderExistingPhotoArea() {
   if (lbl) lbl.textContent = copyingFromId ? '📷 沿用原票根的照片（點縮圖可放大查看）' : '📷 原本的照片（點縮圖可放大查看）';
   grid.innerHTML = editingExistingPhotoUrls.map((u, i) => `
     <div class="photo-wall-item" data-index="${i}">
-      <img src="${escapeHtml(u)}" loading="lazy" onclick="openExistingPhotoPreview(${i})">
+      ${photoImgHtml_(u, u, `onclick="openExistingPhotoPreview(${i})"`, '原本的照片')}
       ${i === 0 ? '<span class="photo-badge">封面</span>' : ''}
       <button class="photo-remove" onclick="event.stopPropagation();removeExistingPhoto(${i})">✕</button>
       <button class="photo-move l" aria-label="往前移" ${i === 0 ? 'disabled' : ''} onclick="event.stopPropagation();moveExistingPhoto(${i},-1)">◀</button>
@@ -7713,18 +8598,19 @@ function bodyChartSvg_(pts, color, unit, dec, avgPts) {
   const x = p => pl + (t1 === t0 ? 0 : (Date.parse(p.date) - t0) / (t1 - t0)) * (W - pl - pr);
   const y = p => pt + (1 - (p.v - mn) / (mx - mn)) * (H - pt - pb);
   const line = pts.map((p, i) => (i ? 'L' : 'M') + x(p).toFixed(1) + ' ' + y(p).toFixed(1)).join(' ');
-  const dots = pts.map((p, i) => `<circle cx="${x(p).toFixed(1)}" cy="${y(p).toFixed(1)}" r="3" fill="${color}"/>` + (pts.length <= 10 || i === pts.length - 1 ? `<text x="${x(p).toFixed(1)}" y="${(y(p) - 6).toFixed(1)}" font-size="9" text-anchor="middle" fill="var(--ink)">${p.v.toFixed(dec)}</text>` : '')).join('');
+  const dots = pts.map((p, i) => `<circle cx="${x(p).toFixed(1)}" cy="${y(p).toFixed(1)}" r="${CHART_.dot}" fill="${color}"/>` + (pts.length <= 10 || i === pts.length - 1 ? `<text x="${x(p).toFixed(1)}" y="${(y(p) - 6).toFixed(1)}" font-size="${CHART_.label}" text-anchor="middle" fill="var(--ink)">${p.v.toFixed(dec)}</text>` : '')).join('');
   const sh = s => { const m = s.split('-'); return Number(m[1]) + '/' + Number(m[2]); };
   const avgLine = avgPts ? avgPts.map((p, i) => (i ? 'L' : 'M') + x(p).toFixed(1) + ' ' + y(p).toFixed(1)).join(' ') : '';
-  const avgSvg = avgPts ? `<path d="${avgLine}" fill="none" stroke="${color}" stroke-width="2" stroke-dasharray="5 3" opacity="0.55" stroke-linecap="round"/>` +
-    `<text x="${W - pr}" y="9" font-size="9" text-anchor="end" fill="var(--ink-soft)">┄ 7日平均 ${avgPts[avgPts.length - 1].v.toFixed(dec)}</text>` : '';
-  return `<svg class="body-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${unit}變化">
-    <line x1="${pl}" y1="${H - pb}" x2="${W - pr}" y2="${H - pb}" stroke="var(--line)"/>
-    <text x="${pl - 4}" y="${pt + 3}" font-size="9" text-anchor="end" fill="var(--ink-soft)">${mx.toFixed(dec)}</text>
-    <text x="${pl - 4}" y="${H - pb}" font-size="9" text-anchor="end" fill="var(--ink-soft)">${mn.toFixed(dec)}</text>
-    <path d="${line}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>${avgSvg}${dots}
-    <text x="${pl}" y="${H - 5}" font-size="9" fill="var(--ink-soft)">${sh(pts[0].date)}</text>
-    <text x="${W - pr}" y="${H - 5}" font-size="9" text-anchor="end" fill="var(--ink-soft)">${sh(pts[pts.length - 1].date)}</text></svg>`;
+  const avgSvg = avgPts ? `<path class="chart-avg" d="${avgLine}" stroke="${color}" stroke-width="${CHART_.avg}" stroke-dasharray="${CHART_.avgDash}" opacity="0.55"/>` +
+    `<text x="${W - pr}" y="9" font-size="${CHART_.label}" text-anchor="end" fill="var(--chart-text)">┄ 7日平均 ${avgPts[avgPts.length - 1].v.toFixed(dec)}</text>` : '';
+  return `<svg class="body-chart chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${unit}變化">
+    <line class="chart-grid" x1="${pl}" y1="${pt}" x2="${W - pr}" y2="${pt}"/>
+    <line class="chart-grid" x1="${pl}" y1="${H - pb}" x2="${W - pr}" y2="${H - pb}"/>
+    <text x="${pl - 4}" y="${pt + 3}" font-size="${CHART_.label}" text-anchor="end" fill="var(--chart-text)">${mx.toFixed(dec)}</text>
+    <text x="${pl - 4}" y="${H - pb}" font-size="${CHART_.label}" text-anchor="end" fill="var(--chart-text)">${mn.toFixed(dec)}</text>
+    <path class="chart-line" d="${line}" stroke="${color}" stroke-width="${CHART_.line}"/>${avgSvg}${dots}
+    <text x="${pl}" y="${H - 5}" font-size="${CHART_.label}" fill="var(--chart-text)">${sh(pts[0].date)}</text>
+    <text x="${W - pr}" y="${H - 5}" font-size="${CHART_.label}" text-anchor="end" fill="var(--chart-text)">${sh(pts[pts.length - 1].date)}</text></svg>`;
 }
 // 7 日平均：用「全部資料」算（圖表選 7 天時，最前面幾天也算得出平均），再裁成圖表的區間
 function bodyAvgSeries_(metric, from) {
@@ -9490,9 +10376,15 @@ async function loadStockCostChart(preData) {
     const yFor = v => h - pad - ((v - minV) / range) * (h - pad * 2);
     const points = series.map((s, i) => `${pad + i * stepX},${yFor(s.totalCostBasis)}`).join(' ');
     svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+    svg.classList.add('chart-svg');
     svg.innerHTML = `
-      <polyline points="${points}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-      ${series.map((s, i) => `<circle cx="${pad + i * stepX}" cy="${yFor(s.totalCostBasis)}" r="3" fill="var(--accent-dark)"><title>${s.date}：總成本 ${s.totalCostBasis.toLocaleString()}</title></circle>`).join('')}
+      <line class="chart-grid" x1="${pad}" y1="${pad}" x2="${w - pad}" y2="${pad}"/>
+      <line class="chart-grid" x1="${pad}" y1="${h / 2}" x2="${w - pad}" y2="${h / 2}"/>
+      <line class="chart-grid" x1="${pad}" y1="${h - pad}" x2="${w - pad}" y2="${h - pad}"/>
+      <polyline class="chart-line" points="${points}" stroke="var(--accent-dark)" stroke-width="${CHART_.line}"/>
+      ${series.map((s, i) => `<circle cx="${pad + i * stepX}" cy="${yFor(s.totalCostBasis)}" r="${CHART_.dot}" fill="var(--accent-dark)"><title>${s.date}：總成本 ${s.totalCostBasis.toLocaleString()}</title></circle>`).join('')}
+      <text x="${pad}" y="${pad - 4}" font-size="${CHART_.label}" fill="var(--chart-text)">${Math.round(maxV).toLocaleString()}</text>
+      <text x="${pad}" y="${h - 3}" font-size="${CHART_.label}" fill="var(--chart-text)">${Math.round(minV).toLocaleString()}</text>
     `;
   } catch (err) {
     svg.innerHTML = ''; empty.style.display = 'block'; empty.textContent = '讀取失敗：' + err.message;
@@ -9956,9 +10848,12 @@ async function loadGymTrend(exercise) {
     const yFor = v => h - pad - ((v - minW) / range) * (h - pad * 2);
     const points = history.map((pt, i) => `${pad + i * stepX},${yFor(pt.weight)}`).join(' ');
     svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+    svg.classList.add('chart-svg');
     svg.innerHTML = `
-      <polyline points="${points}" fill="none" stroke="#A8DDB5" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-      ${history.map((pt, i) => `<circle cx="${pad + i * stepX}" cy="${yFor(pt.weight)}" r="3.5" fill="#6FB988"><title>${pt.date}：${pt.weight}kg</title></circle>`).join('')}
+      <line class="chart-grid" x1="${pad}" y1="${pad}" x2="${w - pad}" y2="${pad}"/>
+      <line class="chart-grid" x1="${pad}" y1="${h - pad}" x2="${w - pad}" y2="${h - pad}"/>
+      <polyline class="chart-line" points="${points}" stroke="var(--success)" stroke-width="${CHART_.line}"/>
+      ${history.map((pt, i) => `<circle cx="${pad + i * stepX}" cy="${yFor(pt.weight)}" r="${CHART_.dot}" fill="var(--success)"><title>${pt.date}：${pt.weight}kg</title></circle>`).join('')}
     `;
   } catch (err) {}
 }
@@ -11109,9 +12004,9 @@ function renderTicketWall() {
           <button class="gen-btn" onclick="switchTab('page-log')">＋ 新增票根</button>
         </div>`;
     } else if (ticketWallQuery_) {
-      area.innerHTML = `<div class="empty-state">找不到符合「${escapeHtml(ticketWallQuery_)}」的票根<br><button class="gen-btn" style="margin-top:10px;" onclick="clearTicketSearch_()">清除搜尋</button></div>`;
+      area.innerHTML = emptyGuideHtml_('🔍', '找不到符合「' + ticketWallQuery_ + '」的票根', '換個關鍵字試試，或清除搜尋看全部', '清除搜尋', 'clearTicketSearch_()');
     } else {
-      area.innerHTML = '<div class="empty-state">這個類別還沒有紀錄</div>';
+      area.innerHTML = emptyGuideHtml_('🎟️', '這個類別還沒有紀錄', '看完一場演出後，把票根收藏進來吧', '＋ 新增票根', "switchTab('page-log')");
     }
     return;
   }
@@ -11179,7 +12074,7 @@ function buildTicketWallCard_(t) {
   card.onclick = () => openTicketFromWall_(t);
   card.innerHTML = `
     <div class="ti-image${imgUrl ? ' zoomable' : ''}">
-      ${imgUrl ? `<img src="${escapeHtml(thumbUrl)}" loading="lazy" alt="票根縮圖">` : `<div class="ti-placeholder">${catIcon(t.category)}</div>`}
+      ${imgUrl ? photoImgHtml_(imgUrl, thumbUrl, '', '票根縮圖') : `<div class="ti-placeholder">${catIcon(t.category)}</div>`}
       ${nPhotos > 1 ? `<span class="ti-count">1/${nPhotos}</span>` : ''}
     </div>
     <div class="ticket-info">
@@ -11298,19 +12193,22 @@ function setTitleBarColor_(card, col) {
 }
 function applyPosterTitleColor_(card, url) {
   const cache = posterColorCacheLoad_();
-  if (cache[url]) { setTitleBarColor_(card, cache[url]); return; }
-  if (cache[url] === false) return; // 之前試過、讀不到，不要每次重試
-  const im = new Image();
-  im.crossOrigin = 'anonymous';
-  im.onload = () => {
-    try {
-      const col = computePosterColor_(im);
-      if (col) { cache[url] = col; setTitleBarColor_(card, col); } else cache[url] = false;
-    } catch (e) { cache[url] = false; } // 跨網域限制：維持類別顏色
-    posterColorCacheSave_();
-  };
-  im.onerror = () => {};
-  im.src = url;
+  const cacheKey = driveFileIdFromUrl_(url) || url; // 私人照片網址不再公開，快取改用 fileId 當鍵
+  if (cache[cacheKey]) { setTitleBarColor_(card, cache[cacheKey]); return; }
+  if (cache[cacheKey] === false) return; // 之前試過、讀不到，不要每次重試
+  fetchPhotoDataUrl_(url, 'thumb').then(src => {
+    const im = new Image();
+    if (!/^data:/.test(src)) im.crossOrigin = 'anonymous'; // 舊後端降級走原網址時才需要
+    im.onload = () => {
+      try {
+        const col = computePosterColor_(im);
+        if (col) { cache[cacheKey] = col; setTitleBarColor_(card, col); } else cache[cacheKey] = false;
+      } catch (e) { cache[cacheKey] = false; } // 跨網域限制：維持類別顏色
+      posterColorCacheSave_();
+    };
+    im.onerror = () => {};
+    im.src = src;
+  }).catch(() => {}); // 抓不到就維持類別顏色，不影響顯示
 }
 // 年度觀演總覽（Feature 6）：場次數＋常去場地，資料已經在票根牆載入時拿到了，不用再打一次 API
 function ticketYearOverviewHtml(list) {
@@ -11410,7 +12308,7 @@ function renderPhotoWall() {
   }
   area.innerHTML = `<div class="photo-wall-grid">${photos.slice(0, photoWallLimit_).map((p, i) => `
     <div class="photo-wall-item" role="button" tabindex="0" aria-label="查看照片" onclick="openPhotoLightbox(${i})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openPhotoLightbox(${i});}">
-      <img src="${escapeHtml(p.thumbUrl || p.url)}" loading="lazy" alt="照片縮圖">
+      ${photoImgHtml_(p.url, p.thumbUrl || p.url, '', '照片縮圖')}
       <div class="photo-wall-date">${escapeHtml(p.date)}</div>
     </div>
   `).join('')}</div>` + (photos.length > photoWallLimit_
@@ -11441,10 +12339,25 @@ function openPhotoPreviewSet(items, startIndex) {
 function openPhotoPreview(url, meta, text, jumpDate) {
   openPhotoPreviewSet([{ url: url, meta: meta, text: text, jumpDate: jumpDate }], 0);
 }
+let photoPreviewSeq_ = 0; // 快速左右切換時，只讓最後一次請求的結果上畫面
 function renderPhotoPreviewCurrent_() {
   const item = photoPreviewItems[photoPreviewIndex];
   if (!item) return;
-  document.getElementById('photoLightboxImg').src = item.url;
+  const lbImg = document.getElementById('photoLightboxImg');
+  const seq = ++photoPreviewSeq_;
+  lbImg.src = PHOTO_PLACEHOLDER_;
+  lbImg.classList.add('photo-loading');
+  lbImg.classList.remove('photo-load-failed');
+  fetchPhotoDataUrl_(item.url, 'full').then(src => {
+    if (seq !== photoPreviewSeq_) return;
+    lbImg.src = src; // 代理回 dataUrl；舊後端降級回原網址
+    lbImg.classList.remove('photo-loading');
+  }).catch(() => {
+    if (seq !== photoPreviewSeq_) return;
+    lbImg.src = PHOTO_FAILED_;
+    lbImg.classList.remove('photo-loading');
+    lbImg.classList.add('photo-load-failed');
+  });
   document.getElementById('photoLightboxMeta').textContent = item.meta || '';
   document.getElementById('photoLightboxText').textContent = item.text || '';
   const lb = document.getElementById('photoLightbox');
@@ -11464,7 +12377,7 @@ function renderPhotoPreviewCurrent_() {
   document.getElementById('photoLightboxDownload').style.display = item.entryId ? '' : 'none';
   if (multi) { // 預先載入上一張/下一張，讓左右滑動更順暢
     [photoPreviewItems[(photoPreviewIndex + 1) % photoPreviewItems.length], photoPreviewItems[(photoPreviewIndex - 1 + photoPreviewItems.length) % photoPreviewItems.length]]
-      .forEach(it => { if (it && it.url) { const im = new Image(); im.src = it.url; } });
+      .forEach(it => { if (it && it.url) fetchPhotoDataUrl_(it.url, 'full').catch(() => {}); }); // 預載進快取，切換時直接顯示
   }
 }
 function photoPreviewPrev() {
@@ -11549,7 +12462,7 @@ async function downloadCurrentPhoto() {
 function renderMemoryYears_(years, today) {
   const area = document.getElementById('memoryArea');
   if (!Array.isArray(years) || !years.length) {
-    area.innerHTML = '<div class="empty-state">還沒有過去這天的紀錄唷<br>明年的今天就會有回憶可以看了 🌱</div>';
+    area.innerHTML = emptyGuideHtml_('🕰️', '還沒有過去這天的紀錄', '明年的今天就會有回憶可以看了，先記下今天吧 🌱', '＋ 記一筆', "openRecordEntry('log')");
     return;
   }
   area.innerHTML = '';
@@ -11575,7 +12488,7 @@ async function loadMemoryPage() {
   const area = document.getElementById('memoryArea');
   const cached = pageCacheEntry_('memory:' + ds);
   if (cached) { renderMemoryYears_(cached.data, today); setPageUpdatedAt_('page-memory', cached.at, true); }
-  else area.innerHTML = '<div class="empty-state">翻找回憶中… 🔍</div>';
+  else area.innerHTML = skeletonHtml_('cards');
   try {
     const res = await fetch(`${CONFIG.GAS_URL}?action=getOnThisDay&date=${ds}`, { cache: 'no-store' });
     const years = await res.json();
@@ -11624,10 +12537,43 @@ function toggleSearch() {
   const bar = document.getElementById('searchBar');
   bar.classList.toggle('show');
   if (bar.classList.contains('show')) {
+    renderRecentSearches_();
     document.getElementById('searchInput').focus();
   } else {
     closeSearchUI();
   }
+}
+function openGlobalSearch_() {
+  const bar = document.getElementById('searchBar');
+  if (!bar.classList.contains('show')) bar.classList.add('show');
+  renderRecentSearches_();
+  bar.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  setTimeout(() => document.getElementById('searchInput').focus(), 250);
+}
+const RECENT_SEARCH_KEY_ = 'lifelog_recent_searches';
+function getRecentSearches_() {
+  try { const a = JSON.parse(localStorage.getItem(RECENT_SEARCH_KEY_) || '[]'); return Array.isArray(a) ? a.filter(x => typeof x === 'string') : []; } catch (e) { return []; }
+}
+function saveRecentSearch_(q) {
+  q = String(q || '').trim(); if (!q) return;
+  try {
+    const a = [q].concat(getRecentSearches_().filter(x => x !== q)).slice(0, 8);
+    localStorage.setItem(RECENT_SEARCH_KEY_, JSON.stringify(a));
+  } catch (e) {}
+}
+function clearRecentSearches_() {
+  try { localStorage.removeItem(RECENT_SEARCH_KEY_); } catch (e) {}
+  renderRecentSearches_();
+}
+function renderRecentSearches_() {
+  const area = document.getElementById('searchResults');
+  const input = document.getElementById('searchInput');
+  if (!area || (input && input.value.trim())) return;
+  const recent = getRecentSearches_();
+  if (!recent.length) { if (!currentSearchResults) area.innerHTML = ''; return; }
+  area.innerHTML = '<div class="recent-search-row"><span>最近搜尋</span>' +
+    recent.map(q => `<button type="button" class="recent-search-chip" onclick="setSearchQuery('${escapeJsAttr_(q)}')">${escapeHtml(q)}</button>`).join('') +
+    '<button type="button" class="recent-search-clear" onclick="clearRecentSearches_()">清除</button></div>';
 }
 // 關閉搜尋列＋清空結果，並且在「點搜尋結果跳到資料」時先呼叫，避免搜尋面板疊在目的頁面上方。
 function closeSearchUI() {
@@ -11643,9 +12589,9 @@ function clearSearchInput() {
   input.value = '';
   input.focus();
   document.getElementById('searchClearBtn').classList.remove('show');
-  document.getElementById('searchResults').innerHTML = '';
   currentSearchResults = null;
   searchFilter = 'all';
+  renderRecentSearches_();
 }
 // 讓「找不到結果」畫面裡的建議關鍵字可以直接點下去重搜一次
 function setSearchQuery(q) {
@@ -11668,7 +12614,8 @@ async function doSearch() {
   const q = document.getElementById('searchInput').value.trim();
   const area = document.getElementById('searchResults');
   searchFilter = 'all';
-  if (!q) { area.innerHTML = ''; currentSearchResults = null; return; }
+  if (!q) { currentSearchResults = null; renderRecentSearches_(); return; }
+  saveRecentSearch_(q);
   area.innerHTML = '<div class="empty-state">搜尋中… 🔍</div>';
   try {
     const res = await fetch(`${CONFIG.GAS_URL}?action=searchAll&q=${encodeURIComponent(q)}`, { cache: 'no-store' });
@@ -11701,6 +12648,7 @@ function renderSearchResults() {
           <span class="snr-chip clickable" onclick="setSearchQuery('運動')">運動</span>
           <span class="snr-chip">某個日期</span>
         </div>
+        <button type="button" class="eg-btn" onclick="closeSearchUI();openRecordEntry('log')">＋ 記一筆新的</button>
       </div>`;
     return;
   }
@@ -11813,7 +12761,7 @@ function renderSearchTicketCard(t) {
   card.onclick = () => { closeSearchUI(); jumpToDate(t.date); };
   card.innerHTML = `
     <div class="ti-image${imgUrl ? ' zoomable' : ''}">
-      ${imgUrl ? `<img src="${escapeHtml(thumbUrl)}" loading="lazy" alt="票根縮圖">` : `<div class="ti-placeholder">${catIcon(t.category)}</div>`}
+      ${imgUrl ? photoImgHtml_(imgUrl, thumbUrl, '', '票根縮圖') : `<div class="ti-placeholder">${catIcon(t.category)}</div>`}
       ${ticketPosterUrls_(t).length > 1 ? `<span class="ti-count">1/${ticketPosterUrls_(t).length}</span>` : ''}
     </div>
     <div class="ticket-info">
@@ -11830,7 +12778,7 @@ function renderSearchPhotoItem(p) {
   item.className = 'search-photo-item';
   item.onclick = () => jumpToSearchPhoto(p.entryId, p.url);
   item.innerHTML = `
-    <img src="${escapeHtml(p.thumbUrl || p.url)}" loading="lazy" alt="照片縮圖">
+    ${photoImgHtml_(p.url, p.thumbUrl || p.url, '', '照片縮圖')}
     <div class="spi-main">
       <div class="spi-cat">${catIcon(p.category)} ${escapeHtml(p.category)}</div>
       ${p.text ? `<div class="spi-text">${escapeHtml(p.text)}</div>` : ''}
@@ -11932,12 +12880,14 @@ function renderCalendarGrid(ym, overview) {
       if (day.hasPeriod) { dots += `<span class="cal-dot" style="background:#FF8FB3;"></span>`; legendSet['經期'] = '#FF8FB3'; }
     }
     const mood = DM_BY_CODE[dmData[ds]];
-    const moodHtml = mood ? `<span class="cal-mood" title="${mood.label}">${mood.emoji}</span>` : '';
+    const moodHtml = mood ? `<span class="cal-mood" title="${mood.label}">${mood.emoji}</span><span class="cal-mood-dot" aria-hidden="true"></span>` : '';
+    const heatCount = day ? (Number(day.entryCount) || 0) : 0;
+    const heatCls = heatCount >= 5 ? ' hm-3' : heatCount >= 3 ? ' hm-2' : heatCount >= 1 ? ' hm-1' : '';
     const pl = calPeriodLogs_.find(l => l.startDate <= ds && ds <= (l.endDate || todayStr));
     let pCls = pl ? (' cal-period' + (pl.startDate === ds ? ' cal-p-start' : '') + (pl.endDate === ds ? ' cal-p-end' : '')) : '';
     if (!pl && calIsPredictedPeriodDay_(ds, todayStr)) { pCls += ' cal-predict'; legendSet['預估經期'] = 'PREDICT'; }
     if (calRangeStart_ === ds) pCls += ' cal-range-start';
-    html += `<div class="cal-cell${pCls}${ds === todayStr ? ' today' : ''}${ds === calSelectedDate ? ' selected' : ''}${mood ? ' has-mood' : ''}" onclick="selectCalendarDay('${escapeJsAttr_(ds)}', this)"${mood ? ` aria-label="${d}日 ${mood.label}"` : ''}>
+    html += `<div class="cal-cell${heatCls}${pCls}${ds === todayStr ? ' today' : ''}${ds === calSelectedDate ? ' selected' : ''}${mood ? ' has-mood' : ''}" onclick="selectCalendarDay('${escapeJsAttr_(ds)}', this)"${mood ? ` aria-label="${d}日 ${mood.label}"` : ''}>
       ${moodHtml}<span class="cal-daynum">${d}</span>
       <div class="cal-dots">${dots}</div>
     </div>`;
@@ -11945,9 +12895,10 @@ function renderCalendarGrid(ym, overview) {
   grid.innerHTML = html;
   const legend = document.getElementById('calLegend');
   const keys = Object.keys(legendSet);
-  legend.innerHTML = keys.length ? keys.map(name =>
-    `<div class="cal-legend-item">${legendSet[name] === 'PREDICT' ? '<span class="cal-legend-predict"></span>' : `<span class="cal-dot" style="background:${legendSet[name]};"></span>`}${escapeHtml(name)}</div>`
-  ).join('') : '<div style="color:var(--ink-soft);">這個月還沒有任何紀錄</div>';
+  const heatLegend = `<div class="cal-legend-item cal-heat-legend">紀錄量 <span class="cal-heat-swatch" style="background:var(--hm-0);"></span>0 <span class="cal-heat-swatch" style="background:var(--hm-1);"></span>1-2 <span class="cal-heat-swatch" style="background:var(--hm-2);"></span>3-4 <span class="cal-heat-swatch" style="background:var(--hm-3);"></span>5+</div><div class="cal-legend-item"><span class="cal-dot" style="background:var(--brand-star);width:7px;height:7px;"></span>有心情</div>`;
+  legend.innerHTML = heatLegend + (keys.length ? keys.map(name =>
+    `<div class="cal-legend-item">${legendSet[name] === 'PREDICT' ? '<span class="cal-legend-predict"></span>' : `<span class="cal-dot" style="background:${escapeHtml(legendSet[name])};"></span>`}${escapeHtml(name)}</div>`
+  ).join('') : '<div style="color:var(--ink-soft);">這個月還沒有任何紀錄</div>');
 }
 // Phase04：點日期先秀出這一天的小結，而不是直接跳走；再按「查看這一天」才真的跳去紀錄頁
 function selectCalendarDay(ds, cellEl) {
@@ -12516,6 +13467,7 @@ async function loadStatsPage() {
     renderStatSummary(statsSummaryCache[ym].summary || {});
   } else {
     document.getElementById('monthWrapArea').innerHTML = ''; // 換月份了，舊的回顧內容先清掉，避免看起來像是這個月的
+    document.getElementById('heatmapArea').innerHTML = skeletonHtml_('tiles');
     dmRenderStatsCard();
   }
   dmLoadMonth(ym, true).then(() => { if (statsYmNow_() === ym) { dmRenderStatsCard(); renderMoodChart(); } }); // 心情符號與統計其他資料並行載入
@@ -12540,7 +13492,10 @@ async function loadStatsPage() {
     renderDonut(stats.categoryCounts || {});
     renderMoodChart(statsMoodTrend);
     renderStatSummary(stats.summary || {});
-  } catch (err) {}
+  } catch (err) {
+    const h = document.getElementById('heatmapArea');
+    if (h && h.querySelector('.skeleton-block')) h.innerHTML = emptyGuideHtml_('📊', '統計讀取失敗', '網路或後端暫時忙碌，稍後再試一次', '再試一次', 'loadStatsPage()');
+  }
 }
 /**
  * Phase06：畫出「比上月」的小標籤。value 為 null／undefined 代表沒有可比較的上月資料（例如上月完全沒紀錄），
@@ -12567,7 +13522,7 @@ function drawSparkline(svg, points, valueOf) {
   const stepX = (w - pad * 2) / (points.length - 1);
   const yFor = v => h - pad - ((v - min) / range) * (h - pad * 2);
   const pathPoints = points.map((p, i) => `${pad + i * stepX},${yFor(valueOf(p))}`).join(' ');
-  svg.innerHTML = `<polyline points="${pathPoints}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+  svg.innerHTML = `<polyline class="chart-line" points="${pathPoints}" stroke="var(--accent-dark)" stroke-width="${CHART_.spark}"/>`;
 }
 function renderStatSummary(summary) {
   const mood = summary.mood || {};
@@ -12638,10 +13593,10 @@ function renderHeatmap(ym, dayCounts) {
   for (let d = 1; d <= daysInMonth; d++) {
     const ds = ym + '-' + String(d).padStart(2, '0');
     const count = dayCounts[ds] || 0;
-    let bg = '#F6EFE2';
-    if (count >= 1) bg = '#FFE0D6';
-    if (count >= 3) bg = '#FFC0AC';
-    if (count >= 5) bg = '#FF9C82';
+    let bg = 'var(--hm-0)';
+    if (count >= 1) bg = 'var(--hm-1)';
+    if (count >= 3) bg = 'var(--hm-2)';
+    if (count >= 5) bg = 'var(--hm-3)';
     const isToday = ds === todayStr ? ' today' : '';
     const isSelected = ds === statsSelectedDay ? ' selected' : '';
     html += `<div class="hm-day${isToday}${isSelected}" style="background:${bg};cursor:pointer;" title="${ds}：${count} 則" onclick="selectStatsDay('${escapeJsAttr_(ds)}')">${d}</div>`;
@@ -12927,7 +13882,7 @@ function renderQuoteList_() {
   renderQuoteDraw_();
   const list = quoteVisibleList_();
   document.getElementById('quoteCount').textContent = list.length === total ? total : list.length + ' / ' + total;
-  if (!total) { area.innerHTML = '<div class="empty-state">還沒有收藏任何名言佳句 🌱<br>寫下第一句吧</div>'; return; }
+  if (!total) { area.innerHTML = emptyGuideHtml_('📜', '還沒有收藏任何名言佳句', '寫下打動你的第一句吧 🌱', '✍️ 收藏一句', "document.getElementById('quoteTextInput').focus()"); return; }
   if (!list.length) { area.innerHTML = '<div class="empty-state">沒有符合的句子<br><button class="gen-btn" style="margin-top:10px;" onclick="clearQuoteFilters_()">清除搜尋與篩選</button></div>'; return; }
   const filtering = !!(quoteQuery_ || quoteFilter_ !== 'all' || quoteBook_);
   const hasBook = quotesCache_.some(q => q.book);
@@ -14016,6 +14971,7 @@ async function loadWeightPage(force) {
     renderWeightHomeCard_();
     setPageUpdatedAt_('page-weight', cached.at, true);
   }
+  if (!cached) document.getElementById('wlDashArea').innerHTML = skeletonHtml_('ring');
   const dietCached = pageCacheEntry_('weight:diet:' + wlDietDate_);
   if (dietCached && !force) {
     wlDietItems_ = dietCached.data.items || [];
@@ -14072,9 +15028,7 @@ function renderWeightDashboard_() {
   const d = wlDash_ || {};
   const goal = d.goal || null;
   if (!goal) {
-    area.innerHTML = '<div class="empty-state" style="padding:14px 0;">還沒有設定減肥目標唷 🌱<br>先在下面填身高、起始與目標體重，' +
-      '這裡就會出現進度、趨勢與里程碑，陪你慢慢往前走。</div>' +
-      '<button class="submit-btn" style="width:100%;" onclick="toggleWeightGoalForm_(true)">🎯 設定我的目標</button>';
+    area.innerHTML = emptyGuideHtml_('🥗', '還沒有設定減肥目標', '先填身高、起始與目標體重，這裡就會出現進度、趨勢與里程碑，陪你慢慢往前走 🌱', '🎯 設定我的目標', 'toggleWeightGoalForm_(true)');
     return;
   }
   const pct = Math.max(0, Math.min(100, wlNum_(d.progressPct) || 0));
@@ -14151,23 +15105,24 @@ function renderWeightChart_() {
   const path = arr => arr.map((p, i) => (i ? 'L' : 'M') + x(p).toFixed(1) + ' ' + y(p.v).toFixed(1)).join(' ');
   const sh = s => { const m = String(s).split('-'); return Number(m[1]) + '/' + Number(m[2]); };
   const dots = pts.map((p, i) =>
-    '<circle cx="' + x(p).toFixed(1) + '" cy="' + y(p.v).toFixed(1) + '" r="2.6" fill="var(--accent-dark)"/>' +
-    ((pts.length <= 12 || i === pts.length - 1) ? '<text x="' + x(p).toFixed(1) + '" y="' + (y(p.v) - 6).toFixed(1) + '" font-size="9" text-anchor="middle" fill="var(--chart-text)">' + p.v.toFixed(1) + '</text>' : '')
+    '<circle cx="' + x(p).toFixed(1) + '" cy="' + y(p.v).toFixed(1) + '" r="' + CHART_.dot + '" fill="var(--accent-dark)"/>' +
+    ((pts.length <= 12 || i === pts.length - 1) ? '<text x="' + x(p).toFixed(1) + '" y="' + (y(p.v) - 6).toFixed(1) + '" font-size="' + CHART_.label + '" text-anchor="middle" fill="var(--chart-text)">' + p.v.toFixed(1) + '</text>' : '')
   ).join('');
   const avgSvg = avgPts.length >= 2
-    ? '<path d="' + path(avgPts) + '" fill="none" stroke="var(--ink-soft)" stroke-width="2" stroke-dasharray="5 3" opacity="0.7" stroke-linecap="round"/>' : '';
+    ? '<path class="chart-avg" d="' + path(avgPts) + '" stroke="var(--ink-soft)" stroke-width="' + CHART_.avg + '" stroke-dasharray="' + CHART_.avgDash + '" opacity="0.7"/>' : '';
   const targetSvg = target != null
-    ? '<line x1="' + pl + '" y1="' + y(target).toFixed(1) + '" x2="' + (W - pr) + '" y2="' + y(target).toFixed(1) + '" stroke="var(--coral-dark)" stroke-width="1.6" stroke-dasharray="2 4"/>' +
-      '<text x="' + (W - pr) + '" y="' + (y(target) - 4).toFixed(1) + '" font-size="9" text-anchor="end" fill="var(--coral-dark)">目標 ' + target.toFixed(1) + '</text>' : '';
+    ? '<line class="chart-target" x1="' + pl + '" y1="' + y(target).toFixed(1) + '" x2="' + (W - pr) + '" y2="' + y(target).toFixed(1) + '" stroke="var(--coral-dark)" stroke-width="' + CHART_.target + '" stroke-dasharray="' + CHART_.targetDash + '"/>' +
+      '<text x="' + (W - pr) + '" y="' + (y(target) - 4).toFixed(1) + '" font-size="' + CHART_.label + '" text-anchor="end" fill="var(--coral-dark)">目標 ' + target.toFixed(1) + '</text>' : '';
   area.innerHTML =
-    '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;display:block;" role="img" aria-label="體重趨勢圖">' +
-      '<line x1="' + pl + '" y1="' + (H - pb) + '" x2="' + (W - pr) + '" y2="' + (H - pb) + '" stroke="var(--chart-grid)"/>' +
-      '<text x="' + (pl - 4) + '" y="' + (pt + 3) + '" font-size="9" text-anchor="end" fill="var(--chart-text)">' + mx.toFixed(1) + '</text>' +
-      '<text x="' + (pl - 4) + '" y="' + (H - pb) + '" font-size="9" text-anchor="end" fill="var(--chart-text)">' + mn.toFixed(1) + '</text>' +
+    '<svg class="chart-svg" viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;display:block;" role="img" aria-label="體重趨勢圖">' +
+      '<line class="chart-grid" x1="' + pl + '" y1="' + pt + '" x2="' + (W - pr) + '" y2="' + pt + '"/>' +
+      '<line class="chart-grid" x1="' + pl + '" y1="' + (H - pb) + '" x2="' + (W - pr) + '" y2="' + (H - pb) + '"/>' +
+      '<text x="' + (pl - 4) + '" y="' + (pt + 3) + '" font-size="' + CHART_.label + '" text-anchor="end" fill="var(--chart-text)">' + mx.toFixed(1) + '</text>' +
+      '<text x="' + (pl - 4) + '" y="' + (H - pb) + '" font-size="' + CHART_.label + '" text-anchor="end" fill="var(--chart-text)">' + mn.toFixed(1) + '</text>' +
       targetSvg + avgSvg +
-      '<path d="' + path(pts) + '" fill="none" stroke="var(--accent-dark)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>' + dots +
-      '<text x="' + pl + '" y="' + (H - 6) + '" font-size="9" fill="var(--chart-text)">' + sh(pts[0].date) + '</text>' +
-      '<text x="' + (W - pr) + '" y="' + (H - 6) + '" font-size="9" text-anchor="end" fill="var(--chart-text)">' + sh(pts[pts.length - 1].date) + '</text>' +
+      '<path class="chart-line" d="' + path(pts) + '" stroke="var(--accent-dark)" stroke-width="' + CHART_.line + '"/>' + dots +
+      '<text x="' + pl + '" y="' + (H - 6) + '" font-size="' + CHART_.label + '" fill="var(--chart-text)">' + sh(pts[0].date) + '</text>' +
+      '<text x="' + (W - pr) + '" y="' + (H - 6) + '" font-size="' + CHART_.label + '" text-anchor="end" fill="var(--chart-text)">' + sh(pts[pts.length - 1].date) + '</text>' +
     '</svg>';
 }
 
@@ -14696,7 +15651,7 @@ function rvChartSvg_(data) {
   let g = '';
   const todayIdx = days.findIndex(d => d.date === data.today);
   if (todayIdx >= 0) g += `<rect x="${(pl + cw * todayIdx).toFixed(1)}" y="2" width="${cw.toFixed(1)}" height="${H - 24}" rx="3" fill="var(--accent)" opacity="0.1"/>`;
-  [30, 88, 92].forEach(y => { g += `<line x1="${pl}" y1="${y}" x2="${W - pr}" y2="${y}" stroke="var(--line)" stroke-width="0.6"/>`; });
+  [30, 88, 92].forEach(y => { g += `<line class="chart-grid" x1="${pl}" y1="${y}" x2="${W - pr}" y2="${y}"/>`; });
   g += `<text x="2" y="19" font-size="9" fill="var(--ink-soft)">心情</text><text x="2" y="43" font-size="9" fill="var(--ink-soft)">運動</text><text x="2" y="80" font-size="9" fill="var(--ink-soft)">紀錄</text><text x="2" y="124" font-size="9" fill="var(--ink-soft)">體重</text>`;
   days.forEach((d, i) => {
     const x = cx(i), m = d.mood && DM_BY_CODE[d.mood];
@@ -14712,11 +15667,11 @@ function rvChartSvg_(data) {
   if (wd.length) {
     const idx = d => days.indexOf(d);
     const path = wd.map((d, k) => (k ? 'L' : 'M') + cx(idx(d)).toFixed(1) + ' ' + wY(d.weight).toFixed(1)).join(' ');
-    g += `<path d="${path}" fill="none" stroke="#C9705E" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
-    wd.forEach(d => { g += `<circle cx="${cx(idx(d)).toFixed(1)}" cy="${wY(d.weight).toFixed(1)}" r="2.5" fill="#C9705E"/>`; });
+    g += `<path class="chart-line" d="${path}" stroke="var(--accent-dark)" stroke-width="${CHART_.line}"/>`;
+    wd.forEach(d => { g += `<circle cx="${cx(idx(d)).toFixed(1)}" cy="${wY(d.weight).toFixed(1)}" r="${CHART_.dot}" fill="var(--accent-dark)"/>`; });
     g += `<text x="${pl - 3}" y="101" font-size="8" text-anchor="end" fill="var(--ink-soft)">${mx.toFixed(1)}</text><text x="${pl - 3}" y="142" font-size="8" text-anchor="end" fill="var(--ink-soft)">${mn.toFixed(1)}</text>`;
   } else g += `<text x="${(pl + W - pr) / 2}" y="124" font-size="10" text-anchor="middle" fill="var(--ink-soft)">這段期間沒有體重資料</text>`;
-  return `<svg class="rv-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="心情、運動、紀錄、體重時間軸">${g}</svg>`;
+  return `<svg class="rv-chart chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="心情、運動、紀錄、體重時間軸">${g}</svg>`;
 }
 function rvLastYearHtml_(ly) {
   if (!ly) return '';
