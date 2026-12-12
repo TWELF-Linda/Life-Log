@@ -2,7 +2,7 @@
    絕對不快取 GAS API 的請求——所有資料讀寫一律走網路，避免吃到舊資料。
    發布新版前端時請同步更新 CACHE_NAME 的版本號（與 index.html APP_VERSION 一致），
    activate 時會清掉舊版快取。 */
-const CACHE_NAME = 'life-log-shell-2026-12-12.8';
+const CACHE_NAME = 'life-log-shell-2026-12-12.8.4';
 const SHELL_FILES = [
   './',
   'index.html',

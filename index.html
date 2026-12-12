@@ -142,8 +142,9 @@
   .rh-primary .rh-icon{margin:0;width:56px;height:56px;font-size:26px;flex:none;}
   .rh-primary .rh-label{font-size:16px;}
   .rh-primary .rh-sub{font-size:12px;}
-  .rh-recent{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 4px;}
-  .rh-chip{flex:none;display:flex;align-items:center;gap:6px;padding:8px 14px;border-radius:20px;background:var(--card);
+  .rh-recent{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity;-webkit-mask-image:linear-gradient(90deg,#000 92%,transparent);mask-image:linear-gradient(90deg,#000 92%,transparent);}
+  .rh-recent::-webkit-scrollbar{display:none;}
+  .rh-chip{flex:none;width:auto;white-space:nowrap;scroll-snap-align:start;display:flex;align-items:center;gap:6px;padding:8px 14px;border-radius:20px;background:var(--card);
     border:1.5px solid var(--line);font-size:13px;font-weight:700;color:var(--ink);cursor:pointer;}
   .rh-chip:active{transform:scale(.96);background:var(--input-bg);}
 
@@ -1070,11 +1071,14 @@
   .ticket-card:active{transform:scale(0.985);}
   .ticket-card .ticket-info{border-left:2px dashed var(--line);}
   .ticket-card .ti-image{
-    width:96px;flex-shrink:0;background:var(--input-bg);position:relative;
+    /* 海報依原圖比例完整顯示，不裁切、不拉伸 */
+    width:112px;flex-shrink:0;align-self:flex-start;
+    margin:10px 0 10px 10px;border-radius:10px;overflow:hidden;
+    background:var(--input-bg);position:relative;
   }
-  .ticket-card .ti-image img{width:100%;height:100%;object-fit:cover;object-position:center;display:block;}
+  .ticket-card .ti-image img{width:100%;height:auto;display:block;}
   .ticket-card .ti-placeholder{
-    width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:26px;
+    width:100%;aspect-ratio:2/3;display:flex;align-items:center;justify-content:center;font-size:26px;
   }
   .ticket-card .ticket-info{flex:1;min-width:0;display:flex;flex-direction:column;}
   .ticket-card .ticket-title-bar{
@@ -1120,7 +1124,7 @@
   .ticket-card .tc-copy-btn{flex:none;width:26px;height:22px;margin:-2px -4px -2px 0;padding:0;background:none;border:none;color:inherit;font-size:16px;line-height:1;cursor:pointer;text-shadow:inherit;}
   .ticket.has-copy .ticket-top{padding-right:82px;}
   @media (max-width:420px){
-    .ticket-card .ti-image{width:76px;}
+    .ticket-card .ti-image{width:96px;}
     .ticket-card .tb-price{max-width:52%;}
   }
   /* ---- 票根牆：月份分組（黏頂）、海報放大、搜尋、匯出、儲存後高亮 ---- */
@@ -1533,7 +1537,8 @@
   .photo-remove,.photo-move{min-width:44px;min-height:44px;}
   [role="button"]{cursor:pointer;}
   [role="button"]:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--accent-dark);outline-offset:2px;}
-  button.more-menu-item,button.record-hub-item,button.rh-chip{font-family:inherit;border:none;width:100%;text-align:center;}
+  button.more-menu-item,button.record-hub-item{font-family:inherit;border:none;width:100%;text-align:center;}
+  button.rh-chip{font-family:inherit;width:auto;}
   .load-more-btn{display:block;width:100%;margin:14px 0;padding:12px;border:1.5px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;}
   /* ===== 優化第一批：PWA 更新橫幅／常用模板／拖放照片 ===== */
   .pwa-update-banner{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(86px + env(safe-area-inset-bottom,0px));z-index:1200;display:none;align-items:center;gap:10px;max-width:calc(100vw - 32px);padding:10px 12px 10px 16px;border-radius:999px;background:var(--ink);color:#fff;box-shadow:0 8px 28px rgba(0,0,0,.28);font-size:14px;font-weight:700;}
@@ -2469,9 +2474,9 @@
       <div class="field-label" style="margin-top:0;">📜 收藏一句名言佳句</div>
       <textarea id="quoteTextInput" placeholder="寫下打動你的一句話……" oninput="onQuoteTextInput_()"></textarea>
       <div id="quoteTextCount" style="text-align:right;font-size:12px;color:var(--ink-soft);margin-top:2px;">0 / 300</div>
-      <input type="text" id="quoteAuthorInput" maxlength="160" placeholder="作者或出處（選填；可寫成「作者<<書名>>」）" style="width:100%;box-sizing:border-box;background:var(--input-bg);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px;color:var(--ink);font-family:inherit;margin-top:8px;">
+      <input type="text" id="quoteAuthorInput" maxlength="160" placeholder="作者或出處（選填；可寫成「作者《書名》」）" style="width:100%;box-sizing:border-box;background:var(--input-bg);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px;color:var(--ink);font-family:inherit;margin-top:8px;">
       <button class="submit-btn" id="quoteSubmitBtn" style="width:100%;margin-top:10px;" onclick="submitQuote()">收藏這一句</button>
-      <div class="tool-desc" style="margin-top:8px;">首頁的句子會自然輪替：雙數日顯示你收藏的名言（每一輪都會隨機排序、一輪內不重複，也可以在首頁按「換一句」），單數日顯示每日鼓勵語。出處可寫成「作者<<書名>>」，會自動拆成作者與書名。</div>
+      <div class="tool-desc" style="margin-top:8px;">首頁的句子會自然輪替：雙數日顯示你收藏的名言（每一輪都會隨機排序、一輪內不重複，也可以在首頁按「換一句」），單數日顯示每日鼓勵語。出處可寫成「作者《書名》」，會自動拆成作者與書名。</div>
     </div>
     <div class="card">
       <div class="field-label" style="margin-top:0;cursor:pointer;" onclick="toggleQuoteBatch()">📥 批次匯入名言 <span id="quoteBatchArrow" style="font-size:12px;color:var(--ink-soft);">▼ 展開</span></div>
@@ -3484,7 +3489,7 @@ const CONFIG = {
   GOOGLE_CLIENT_ID: '452560318422-04mc4mnpn78924sll2eimm8cqo55k8kr.apps.googleusercontent.com'
 };
 
-const APP_VERSION = '2026-12-12.8.1';
+const APP_VERSION = '2026-12-13.8.5';
 const MIN_BACKEND_VERSION_ = '2026-12-12.5.3'; // 前端最低需求後端版（.6/.7/.8 為純前端介面優化，後端維持 .5.3 即可）
 let BACKEND_VERSION_ = '';
 /* ===== 介面優化第二批（.7）：統一線條圖示系統 =====
@@ -5083,6 +5088,26 @@ function localizeErrorText_(msg) {
   s = s.replace(/aborterror|the user aborted a request/ig, '連線已中斷');
   s = s.replace(/unknown action/ig, '未知的操作');
   return s;
+}
+// 讀取失敗區塊（共用）：重試按鈕＋網路類錯誤診斷提示＋原始錯誤小字（方便回報）
+function loadErrorHtml_(err, retryFn) {
+  const raw = String((err && (err.name ? err.name + ': ' : '') + (err.message || err)) || '未知錯誤');
+  const isNet = /failed to fetch|networkerror|load failed|network request failed|網路連線失敗/i.test(raw);
+  const msg = localizeErrorText_((err && err.message) || raw);
+  let h = '<div class="empty-state" style="text-align:center;">'
+    + '<div style="font-size:28px;margin-bottom:6px;">📡</div>'
+    + '<div style="font-weight:700;color:var(--ink);">讀取失敗</div>'
+    + '<div style="margin-top:4px;">' + escapeHtml(msg) + '</div>';
+  if (isNet) {
+    h += '<div style="margin:10px auto 0;max-width:340px;text-align:left;font-size:12.5px;line-height:1.7;color:var(--ink-soft);">'
+      + '連不到後端，常見原因：<br>'
+      + '・Apps Script 部署的存取權限須設為「所有人」<br>'
+      + '・重新部署後網址有更換，前端設定還是舊網址<br>'
+      + '・手機網路不穩或離線，換個網路再試</div>';
+  }
+  if (retryFn) h += '<button type="button" class="gen-btn" style="margin-top:12px;padding:10px 28px;" onclick="' + retryFn + '">↻ 重試</button>';
+  h += '<div style="margin-top:10px;font-size:11px;color:var(--ink-soft);opacity:.75;word-break:break-all;">' + escapeHtml(raw.slice(0, 160)) + '</div></div>';
+  return h;
 }
 function showAlert(message) {
   // 簡短的提示／錯誤（一行內）用 toast，不打斷操作；比較長或多行的訊息才用對話框，確保看得完
@@ -7358,7 +7383,7 @@ async function loadEntries() {
     if (ds === fmtDate(new Date())) patchHomeCache_({ entries: entries });
   } catch (err) {
     if (!isCurrentLoadSeq_('entries', seq)) return;
-    if (!cached) listEl.innerHTML = '<div class="empty-state">讀取失敗：' + escapeHtml(err.message) + '</div>';
+    if (!cached) listEl.innerHTML = loadErrorHtml_(err, 'loadEntries()');
   }
 }
 function applyEntries_(entries) {
@@ -9923,8 +9948,8 @@ async function loadElecBills() {
       </div>`;
     }).join('');
   } catch (err) {
-    area.className = 'empty-state';
-    area.innerHTML = `讀取失敗：${escapeHtml(err.message)}`;
+    area.className = '';
+    area.innerHTML = loadErrorHtml_(err, 'loadElecBills()');
   }
 }
 async function submitElecBill() {
@@ -9978,7 +10003,7 @@ async function loadElecPrediction() {
       <div class="tool-desc">依你近期用電趨勢粗估，可作為台電「住家節電預測」登記的參考，實際登記請依自己的觀察微調再送出。</div>
     `;
   } catch (err) {
-    area.innerHTML = `<div class="empty-state">讀取失敗：${escapeHtml(err.message)}</div>`;
+    area.innerHTML = loadErrorHtml_(err, 'loadElecPrediction()');
   }
 }
 async function loadElecSyncStatus(withPreview) {
@@ -10180,7 +10205,7 @@ async function loadPeriodLogList(preData) {
     `).join('');
     renderPeriodHomeRecent(logs);
   } catch (err) {
-    area.innerHTML = `<div class="empty-state">讀取失敗：${escapeHtml(err.message)}</div>`;
+    area.innerHTML = loadErrorHtml_(err, 'loadPeriodLogList()');
   }
 }
 // Phase07：首頁「最近紀錄」只挑前 3 筆、精簡呈現，完整清單留在進階的「歷史紀錄」卡片
@@ -10542,7 +10567,7 @@ async function loadPeriodDailyHistory(preData) {
       </div>`;
     }).join('');
   } catch (err) {
-    area.innerHTML = `<div class="empty-state">讀取失敗：${escapeHtml(err.message)}</div>`;
+    area.innerHTML = loadErrorHtml_(err, 'loadPeriodDailyHistory()');
   }
 }
 
@@ -10845,7 +10870,7 @@ async function loadStockSummary(preData) {
     renderStockRealized();
     renderStockOverview(result.overview || [], result.holdings || []);
   } catch (err) {
-    holdArea.innerHTML = `<div class="empty-state">讀取失敗：${escapeHtml(err.message)}</div>`;
+    holdArea.innerHTML = loadErrorHtml_(err, 'loadStockSummary()');
   }
 }
 let stockOverviewData = [];
@@ -10950,7 +10975,7 @@ async function loadStockLogList(preData) {
     renderStockFilterRow('logFilterRow', stockLogAll, stockLogFilter, 'Log');
     renderStockLog();
   } catch (err) {
-    area.innerHTML = `<div class="empty-state">讀取失敗：${escapeHtml(err.message)}</div>`;
+    area.innerHTML = loadErrorHtml_(err, 'loadStockLogList()');
   }
 }
 function renderStockLog() {
@@ -12496,7 +12521,7 @@ async function loadPhotoWall() {
     renderPhotoWall();
   } catch (err) {
     if (!isCurrentLoadSeq_('photos', seq) || cached) return;
-    area.innerHTML = '<div class="empty-state">讀取失敗：' + escapeHtml(err.message) + '</div>';
+    area.innerHTML = loadErrorHtml_(err, 'loadPhotoWall()');
   }
   renderReviewYearFooter('reviewYearFooter-photos');
 }
@@ -12721,7 +12746,7 @@ async function loadMemoryPage() {
     setPageUpdatedAt_('page-memory', Date.now(), false);
     renderMemoryYears_(years, today);
   } catch (err) {
-    if (!cached) area.innerHTML = '<div class="empty-state">讀取失敗：' + escapeHtml(err.message) + '</div>';
+    if (!cached) area.innerHTML = loadErrorHtml_(err, 'loadMemoryPage()');
   }
   renderReviewYearFooter('reviewYearFooter-memory');
 }
@@ -13069,7 +13094,7 @@ async function loadCalendarPage() {
     calLoadedYm = ym;
     renderCalendarGrid(ym, overview);
   } catch (err) {
-    if (isCurrentLoadSeq_('calendar', seq) && !hasCache) grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">讀取失敗：${escapeHtml(err.message)}</div>`;
+    if (isCurrentLoadSeq_('calendar', seq) && !hasCache) grid.innerHTML = '<div style="grid-column:1/-1;">' + loadErrorHtml_(err, 'loadCalendarPage()') + '</div>';
   }
   renderReviewYearFooter('reviewYearFooter-calendar');
   await moodP;
@@ -14253,7 +14278,7 @@ async function loadQuotesPage() {
     renderQuoteList_();
   } catch (err) {
     if (!isCurrentLoadSeq_('quotes', seq) || cached) return;
-    area.innerHTML = `<div class="empty-state">讀取失敗：${escapeHtml(localizeErrorText_(err.message))}</div>`;
+    area.innerHTML = loadErrorHtml_(err, 'loadQuotesPage()');
   }
 }
 // ---------- 複製、分享成圖 ----------
@@ -14522,7 +14547,7 @@ async function loadQuoteTrash_() {
         </div>
       </div>`).join('');
   } catch (err) {
-    box.innerHTML = `<div class="empty-state" style="padding:8px 0;">讀取失敗：${escapeHtml(localizeErrorText_(err.message))}</div>`;
+    box.innerHTML = loadErrorHtml_(err, 'loadQuoteTrash_()');
   }
 }
 async function restoreQuoteItem_(id) {
@@ -15466,7 +15491,7 @@ async function loadDietDay_() {
   } catch (err) {
     if (seq === wlDietSeq_ && !cached) {
       document.getElementById('wlDietList').innerHTML =
-        '<div class="empty-state" style="padding:14px 0;">飲食紀錄讀取失敗：' + escapeHtml(localizeErrorText_(err.message)) + '</div>';
+        loadErrorHtml_(err, 'loadDietDay_()');
     }
   }
 }
