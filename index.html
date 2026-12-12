@@ -1071,14 +1071,12 @@
   .ticket-card:active{transform:scale(0.985);}
   .ticket-card .ticket-info{border-left:2px dashed var(--line);}
   .ticket-card .ti-image{
-    /* 海報依原圖比例完整顯示，不裁切、不拉伸 */
-    width:112px;flex-shrink:0;align-self:flex-start;
-    margin:10px 0 10px 10px;border-radius:10px;overflow:hidden;
-    background:var(--input-bg);position:relative;
+    /* 海報滿版：貼齊卡片左緣、高度撐滿（使用者偏好） */
+    width:96px;flex-shrink:0;background:var(--input-bg);position:relative;
   }
-  .ticket-card .ti-image img{width:100%;height:auto;display:block;}
+  .ticket-card .ti-image img{width:100%;height:100%;object-fit:cover;object-position:center;display:block;}
   .ticket-card .ti-placeholder{
-    width:100%;aspect-ratio:2/3;display:flex;align-items:center;justify-content:center;font-size:26px;
+    width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:26px;
   }
   .ticket-card .ticket-info{flex:1;min-width:0;display:flex;flex-direction:column;}
   .ticket-card .ticket-title-bar{
@@ -1124,7 +1122,7 @@
   .ticket-card .tc-copy-btn{flex:none;width:26px;height:22px;margin:-2px -4px -2px 0;padding:0;background:none;border:none;color:inherit;font-size:16px;line-height:1;cursor:pointer;text-shadow:inherit;}
   .ticket.has-copy .ticket-top{padding-right:82px;}
   @media (max-width:420px){
-    .ticket-card .ti-image{width:96px;}
+    .ticket-card .ti-image{width:76px;}
     .ticket-card .tb-price{max-width:52%;}
   }
   /* ---- 票根牆：月份分組（黏頂）、海報放大、搜尋、匯出、儲存後高亮 ---- */
@@ -2207,7 +2205,7 @@
 
       <div class="card" id="moneyBookCard">
         <div class="tool-name" style="margin-bottom:2px;">🌸 小帳本整合</div>
-        <div class="tool-desc" style="margin-bottom:10px;">把票根實付、電費帳單、股息收入一鍵送到小帳本預填，並在首頁看本月摘要。同步密鑰只加密存在這台裝置本機、只由瀏覽器直連小帳本後端，絕不送到生活手帳後端，也不會出現在網址裡。</div>
+        <div class="tool-desc" style="margin-bottom:10px;">票根實付與電費帳單一鍵直連同步到小帳本：同步前會自動比對是否已記帳（已記帳或疑似已記帳就不重複寫入），並在首頁看本月摘要。需填小帳本後端網址與同步密鑰；未填時改開小帳本前端預填。同步密鑰只加密存在這台裝置本機、只由瀏覽器直連小帳本後端，絕不送到生活手帳後端，也不會出現在網址裡。</div>
         <div class="field-label">小帳本前端網址</div>
         <input type="url" id="mbFrontUrlInput" autocomplete="off" placeholder="https://…" style="width:100%;box-sizing:border-box;background:var(--input-bg);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13px;color:var(--ink);font-family:inherit;">
         <div class="field-label">小帳本後端 Apps Script 網址</div>
@@ -3489,7 +3487,7 @@ const CONFIG = {
   GOOGLE_CLIENT_ID: '452560318422-04mc4mnpn78924sll2eimm8cqo55k8kr.apps.googleusercontent.com'
 };
 
-const APP_VERSION = '2026-12-13.8.5';
+const APP_VERSION = '2026-12-13.8.8';
 const MIN_BACKEND_VERSION_ = '2026-12-12.5.3'; // 前端最低需求後端版（.6/.7/.8 為純前端介面優化，後端維持 .5.3 即可）
 let BACKEND_VERSION_ = '';
 /* ===== 介面優化第二批（.7）：統一線條圖示系統 =====
@@ -4237,27 +4235,171 @@ function mbOpenMoneyBook_() {
   window.open(base, '_blank', 'noopener');
 }
 function mbAddMoneyBook_() { mbOpenParams_({ action: 'add' }); }
+const MB_SYNCED_KEY_ = 'lifelog_mb_synced';
+function mbSyncedMap_() {
+  try { return JSON.parse(localStorage.getItem(MB_SYNCED_KEY_) || '{}') || {}; } catch (e) { return {}; }
+}
+function mbMarkSynced_(imp, status) {
+  try {
+    const m = mbSyncedMap_();
+    m[imp] = { status: status, at: Date.now() };
+    const keys = Object.keys(m);
+    if (keys.length > 500) keys.slice(0, keys.length - 500).forEach(k => delete m[k]);
+    localStorage.setItem(MB_SYNCED_KEY_, JSON.stringify(m));
+  } catch (e) {}
+}
 function mbTicketBtnHtml_(t) {
   const p = (typeof ticketPriceOf === 'function') ? ticketPriceOf(t) : null;
   if (!p || p.twdEquiv === null || !(p.twdEquiv > 0)) return '';
-  return `<div style="margin-top:8px;"><button type="button" class="gen-btn" style="width:100%;" data-act="mbSendTicket" data-id="${escapeHtml(t.id)}">🌸 送到小帳本（實付 ${escapeHtml(formatMoney(p.twdEquiv, 'TWD'))}）</button></div>`;
+  const done = mbSyncedMap_()['lifelog-ticket-' + t.id];
+  if (done) return ''; // 已同步過就隱藏按鈕（使用者偏好）；全部同步仍會逐筆比對
+  const label = '🌸 同步到小帳本（實付 ' + formatMoney(p.twdEquiv, 'TWD') + '）';
+  return `<div style="margin-top:8px;"><button type="button" class="gen-btn" style="width:100%;" data-act="mbSendTicket" data-id="${escapeHtml(t.id)}">${escapeHtml(label)}</button></div>`;
 }
-function mbSendTicket_(id) {
-  const t = (typeof ticketWallAll !== 'undefined' && Array.isArray(ticketWallAll)) ? ticketWallAll.find(x => String(x.id) === String(id)) : null;
-  if (!t) { showToast('找不到這筆票根，請重新整理票根牆'); return; }
+function mbTicketItem_(t) {
   const p = ticketPriceOf(t);
-  if (p.twdEquiv === null || !(p.twdEquiv > 0)) { showToast('這張票還沒有可確認的新台幣實付金額，先填實付（外幣請填帳單 TWD 金額）再送'); return; }
+  if (!p || p.twdEquiv === null || !(p.twdEquiv > 0)) return null;
   const info = ticketCardInfo(t);
-  mbOpenParams_({
-    action: 'add', amount: p.twdEquiv, type: 'expense',
+  return {
+    imp: 'lifelog-ticket-' + t.id, amount: p.twdEquiv, type: 'expense',
     merchant: info.venue || info.performer || '',
     category: t.category || '',
     note: [info.title, info.performer].filter(Boolean).join('・'),
-    date: /^\d{4}-\d{2}-\d{2}$/.test(t.date || '') ? t.date : '',
-    imp: 'lifelog-ticket-' + t.id
+    date: /^\d{4}-\d{2}-\d{2}$/.test(t.date || '') ? t.date : ''
+  };
+}
+// 直連小帳本後端同步：後端先比對是否已記帳，未記帳才寫入。
+// 未設定後端/密鑰時回 null，呼叫端改走深連結預填。
+async function mbSyncItems_(items) {
+  const back = mbValidHttpsUrl_(mbGet_(MB_BACKEND_KEY_));
+  if (!back || !mbHasSecret_()) return null;
+  const secret = await mbLoadSecret_();
+  if (!secret) return null;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 60000);
+  try {
+    const res = await fetch(back, {
+      method: 'POST', signal: controller.signal,
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ op: 'lifelog_sync', key: secret, items: items })
+    });
+    const data = await res.json();
+    if (!data || data.ok !== true) {
+      throw new Error((data && data.code === 'BAD_OP')
+        ? '小帳本後端還是舊版，請先更新小帳本 Code.gs 並重新部署'
+        : '小帳本同步失敗' + (data && data.code ? '（' + data.code + '）' : ''));
+    }
+    (data.results || []).forEach(r => mbMarkSynced_(r.imp, r.status));
+    mbSummaryCache_ = null;
+    return data;
+  } finally { clearTimeout(timer); }
+}
+function mbSyncResultText_(r) {
+  if (!r) return '同步結果未知';
+  if (r.status === 'added') return '✅ 已同步到小帳本';
+  if (r.status === 'exact') return '✅ 小帳本已經有這筆了，沒有重複記帳';
+  if (r.status === 'similar') {
+    return '⚠️ 小帳本疑似已記帳（' + (r.matchedDate || '') + '・' +
+      formatMoney(r.matchedAmount, 'TWD') + (r.matchedNote ? '・' + r.matchedNote : '') +
+      '），沒有重複寫入；若確定沒記過，請到小帳本手動補記';
+  }
+  return '同步完成';
+}
+async function mbSendTicket_(id) {
+  const t = (typeof ticketWallAll !== 'undefined' && Array.isArray(ticketWallAll)) ? ticketWallAll.find(x => String(x.id) === String(id)) : null;
+  if (!t) { showToast('找不到這筆票根，請重新整理票根牆'); return; }
+  const item = mbTicketItem_(t);
+  if (!item) { showToast('這張票還沒有可確認的新台幣實付金額，先填實付（外幣請填帳單 TWD 金額）再同步'); return; }
+  if (!item.date) { showToast('這張票沒有日期，無法同步'); return; }
+  try {
+    showToast('🌸 正在比對小帳本是否已記帳…');
+    const data = await mbSyncItems_([item]);
+    if (data) {
+      showToast(mbSyncResultText_((data.results || [])[0]));
+      if (typeof renderTicketWall === 'function') renderTicketWall();
+      return;
+    }
+  } catch (err) {
+    showToast('⚠️ ' + (err && err.message ? err.message : '同步失敗，請檢查小帳本後端網址與同步密鑰'));
+    return;
+  }
+  // 未設定後端/密鑰：退回深連結預填（需在小帳本按儲存）
+  showToast('尚未設定小帳本後端與密鑰，先開小帳本預填；設定後即可自動比對同步');
+  mbOpenParams_({
+    action: 'add', amount: item.amount, type: 'expense',
+    merchant: item.merchant, category: item.category,
+    note: item.note, date: item.date, imp: item.imp
   });
 }
-function mbSendElecBill_(id) {
+let mbCheckAt_ = 0;
+let mbCheckBusy_ = false;
+async function mbCheckTickets_() {
+  // 不同手機/電腦共用同一份小帳本資料：以雲端比對結果決定按鈕是否隱藏，
+  // 不只靠本機標記。5 分鐘內不重複查，失敗靜默（按鈕照常顯示）。
+  if (mbCheckBusy_ || Date.now() - mbCheckAt_ < 5 * 60 * 1000) return;
+  const back = mbValidHttpsUrl_(mbGet_(MB_BACKEND_KEY_));
+  if (!back || !mbHasSecret_()) return;
+  const all = (typeof ticketWallAll !== 'undefined' && Array.isArray(ticketWallAll)) ? ticketWallAll : [];
+  const items = all.map(mbTicketItem_).filter(x => x && x.date);
+  if (!items.length) return;
+  mbCheckBusy_ = true;
+  try {
+    const secret = await mbLoadSecret_();
+    if (!secret) return;
+    let changed = false;
+    const before = mbSyncedMap_();
+    for (let i = 0; i < items.length; i += 50) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 60000);
+      let data;
+      try {
+        const res = await fetch(back, {
+          method: 'POST', signal: controller.signal,
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ op: 'lifelog_check', key: secret, items: items.slice(i, i + 50) })
+        });
+        data = await res.json();
+      } finally { clearTimeout(timer); }
+      if (!data || data.ok !== true) return;
+      (data.results || []).forEach(r => {
+        if (r.status === 'exact' || r.status === 'similar') {
+          if (!before[r.imp]) changed = true;
+          mbMarkSynced_(r.imp, r.status);
+        }
+      });
+    }
+    mbCheckAt_ = Date.now();
+    if (changed && typeof renderTicketWall === 'function') renderTicketWall();
+  } catch (err) {
+    // 靜默失敗：不打擾使用者，按鈕維持顯示，同步時後端仍會比對防重
+  } finally { mbCheckBusy_ = false; }
+}
+async function mbSyncAllTickets_() {
+  const all = (typeof ticketWallAll !== 'undefined' && Array.isArray(ticketWallAll)) ? ticketWallAll : [];
+  const items = all.map(mbTicketItem_).filter(x => x && x.date);
+  if (!items.length) { showToast('沒有可同步的票根（需有實付金額與日期）'); return; }
+  if (typeof showConfirm === 'function' &&
+      !(await showConfirm('把全部 ' + items.length + ' 張票根同步到小帳本？\n會先逐筆比對，已記帳或疑似已記帳的不會重複寫入。'))) return;
+  try {
+    showToast('🌸 正在比對同步 ' + items.length + ' 張票根…');
+    let added = 0, exact = 0, similar = 0;
+    for (let i = 0; i < items.length; i += 50) {
+      const data = await mbSyncItems_(items.slice(i, i + 50));
+      if (!data) { mbPromptSetup_(); showToast('請先填小帳本後端網址與同步密鑰，才能自動比對同步'); return; }
+      (data.results || []).forEach(r => {
+        if (r.status === 'added') added++;
+        else if (r.status === 'exact') exact++;
+        else if (r.status === 'similar') similar++;
+      });
+    }
+    showToast('🌸 同步完成：新增 ' + added + ' 筆、已記帳 ' + exact + ' 筆' +
+      (similar ? '、疑似已記帳未寫入 ' + similar + ' 筆' : ''));
+    if (typeof renderTicketWall === 'function') renderTicketWall();
+  } catch (err) {
+    showToast('⚠️ ' + (err && err.message ? err.message : '同步失敗，請檢查小帳本後端網址與同步密鑰'));
+  }
+}
+async function mbSendElecBill_(id) {
   const b = (typeof elecBillsCache_ !== 'undefined' && Array.isArray(elecBillsCache_)) ? elecBillsCache_.find(x => String(x.id) === String(id)) : null;
   if (!b) { showToast('找不到這筆電費帳單，請重新載入'); return; }
   const amount = Number(b.totalDue);
@@ -4265,10 +4407,24 @@ function mbSendElecBill_(id) {
   const dates = String(b.periodLabel || '').match(/\d{4}[-/]\d{1,2}[-/]\d{1,2}/g) || [];
   const last = dates.length ? dates[dates.length - 1].replace(/\//g, '-') : '';
   const date = /^\d{4}-\d{2}-\d{2}$/.test(last) ? last : '';
+  const item = {
+    imp: 'lifelog-elec-' + (b.id !== undefined && b.id !== '' ? b.id : String(b.periodLabel || '').replace(/\s+/g, '')),
+    amount: amount, type: 'expense', merchant: '台電', category: '電費',
+    note: '電費帳單 ' + String(b.periodLabel || '').trim(), date: date
+  };
+  if (date) {
+    try {
+      showToast('🌸 正在比對小帳本是否已記帳…');
+      const data = await mbSyncItems_([item]);
+      if (data) { showToast(mbSyncResultText_((data.results || [])[0])); return; }
+    } catch (err) {
+      showToast('⚠️ ' + (err && err.message ? err.message : '同步失敗，請檢查小帳本後端網址與同步密鑰'));
+      return;
+    }
+  }
   mbOpenParams_({
     action: 'add', amount: amount, type: 'expense', merchant: '台電', category: '電費',
-    note: '電費帳單 ' + String(b.periodLabel || '').trim(), date: date,
-    imp: 'lifelog-elec-' + (b.id !== undefined && b.id !== '' ? b.id : String(b.periodLabel || '').replace(/\s+/g, ''))
+    note: item.note, date: date, imp: item.imp
   });
 }
 function mbSendDividend_() {
@@ -11592,6 +11748,7 @@ async function loadTicketWall() {
     renderTicketFilterRow();
     renderTicketYearRow();
     renderTicketWall();
+    if (typeof mbCheckTickets_ === 'function') mbCheckTickets_();
   } catch (err) {
     if (!isCurrentLoadSeq_('tickets', seq) || cached) return;
     area.innerHTML = '<div class="empty-state">讀取失敗：' + escapeHtml(err.message) + '<br><button type="button" class="gen-btn" style="margin-top:10px;" onclick="loadTicketWall()">重試</button></div>';
@@ -12129,7 +12286,8 @@ function updateTicketToolbar_(shownCount) {
   if (!last) note = '<span class="te-warn">還沒備份過，建議匯出一份</span>';
   else if (days >= 30) note = `<span class="te-warn">上次備份在 ${days} 天前，建議再匯出一次</span>`;
   else note = '上次備份：' + (days === 0 ? '今天' : days + ' 天前');
-  row.innerHTML = `<button class="gen-btn" onclick="exportTicketsCsv_(false)">⬇️ 匯出 CSV（${shownCount} 筆）</button>` +
+  row.innerHTML = `<button class="gen-btn" onclick="mbSyncAllTickets_()">🌸 全部同步小帳本</button>` +
+    `<button class="gen-btn" onclick="exportTicketsCsv_(false)">⬇️ 匯出 CSV（${shownCount} 筆）</button>` +
     (filtered ? `<button class="gen-btn" onclick="exportTicketsCsv_(true)">匯出全部 ${ticketWallAll.length} 筆</button>` : '') + `<span>${note}</span>`;
 }
 function renderTicketYearRow() {
