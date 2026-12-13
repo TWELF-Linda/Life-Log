@@ -2214,6 +2214,7 @@
         <input type="password" id="mbKeyInput" autocomplete="off" placeholder="輸入同步密鑰（留空＝不變更）" style="width:100%;box-sizing:border-box;background:var(--input-bg);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13px;color:var(--ink);font-family:inherit;">
         <div style="display:flex;gap:8px;margin-top:12px;">
           <button class="submit-btn" type="button" style="flex:1;" onclick="mbSaveSettings_()">儲存小帳本設定</button>
+          <button class="gen-btn" type="button" style="flex:1;" onclick="mbTestConnection_()">🔌 測試連線</button>
           <button class="gen-btn" type="button" style="flex:1;" onclick="mbClearSettings_()">清除</button>
         </div>
         <div id="mbSettingsStatus" class="obs-box" aria-live="polite"></div>
@@ -2604,7 +2605,7 @@
         <div class="bw-sync js-body-sync" onclick="if(this.classList.contains('err'))refreshBodyStats_()"></div>
         <div id="fitHomeWeight"><div class="bw-empty">載入中…</div></div>
         <div id="fitBodyTrend"></div>
-        <details class="bw-hc" id="bodyHcStatus" style="display:none;"></details>
+        <details class="bw-hc js-body-hc" id="bodyHcStatus" style="display:none;"></details>
         <div class="advanced-link" style="margin-top:8px;" onclick="showBodyDetail()">📋 看全部記錄、修改或刪除 →</div>
         <div class="bw-divider"></div>
         <div class="bw-log-title">＋ 記錄體重</div>
@@ -3062,7 +3063,12 @@
     <div class="advanced-back" onclick="pageBack_('page-fit')">← 返回</div>
 
     <div class="card">
-      <div class="field-label" style="margin-top:0;">🥗 減肥進度</div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+        <div class="field-label" style="margin-top:0;">🥗 減肥進度</div>
+        <button type="button" class="bw-refresh" aria-label="重新整理體重資料" onclick="refreshBodyStats_()"><span class="bw-ico">🔄</span><span class="bw-label">更新</span></button>
+      </div>
+      <div class="bw-sync js-body-sync" onclick="if(this.classList.contains('err'))refreshBodyStats_()"></div>
+      <details class="bw-hc js-body-hc" style="display:none;"></details>
       <div id="wlDashArea"><div class="skeleton-block" aria-hidden="true"><div class="skeleton-card"><div class="skeleton-line" style="width:40%;"></div><div class="skeleton-line" style="width:85%;"></div><div class="skeleton-line" style="width:60%;margin-bottom:0;"></div></div></div></div>
     </div>
 
@@ -3487,7 +3493,7 @@ const CONFIG = {
   GOOGLE_CLIENT_ID: '452560318422-04mc4mnpn78924sll2eimm8cqo55k8kr.apps.googleusercontent.com'
 };
 
-const APP_VERSION = '2026-12-13.8.10';
+const APP_VERSION = '2026-12-13.8.11';
 const MIN_BACKEND_VERSION_ = '2026-12-12.5.3'; // 前端最低需求後端版（.6/.7/.8 為純前端介面優化，後端維持 .5.3 即可）
 let BACKEND_VERSION_ = '';
 /* ===== 介面優化第二批（.7）：統一線條圖示系統 =====
@@ -4185,7 +4191,48 @@ function mbFillSettings_() {
   const f = document.getElementById('mbFrontUrlInput'), b = document.getElementById('mbBackendUrlInput'), k = document.getElementById('mbKeyInput');
   if (!f || !b || !k) return;
   f.value = mbGet_(MB_FRONT_KEY_); b.value = mbGet_(MB_BACKEND_KEY_); k.value = '';
-  k.placeholder = mbHasSecret_() ? '已設定（留空＝不變更）' : '輸入同步密鑰（留空＝不變更）';
+  // 密鑰欄位儲存後會清空是正常的安全設計（不回填明文），用狀態文字明示是否已設定
+  k.placeholder = mbHasSecret_() ? '✅ 密鑰已儲存（欄位清空是正常的，留空＝不變更）' : '輸入同步密鑰';
+  const backOk = !!mbValidHttpsUrl_(mbGet_(MB_BACKEND_KEY_));
+  if (backOk && mbHasSecret_()) {
+    mbLoadSecret_().then(secret => {
+      if (secret) mbStatus_('✅ 已設定：後端網址＋同步密鑰（末四碼 …' + secret.slice(-4) + '，加密存在這台裝置）。可按「測試連線」確認。');
+    }).catch(() => mbStatus_('⚠️ 密鑰已儲存但解不開，請重新貼上同步密鑰再儲存一次'));
+  } else {
+    mbStatus_('尚未設定完整：' + (!backOk ? '缺後端網址 ' : '') + (!mbHasSecret_() ? '缺同步密鑰' : '') + '。填好儲存後，票根同步會直接比對寫入。');
+  }
+}
+async function mbTestConnection_() {
+  const back = mbValidHttpsUrl_(mbGet_(MB_BACKEND_KEY_));
+  if (!back || !mbHasSecret_()) { mbStatus_('⚠️ 請先填後端網址與同步密鑰並儲存，再測試連線'); return; }
+  mbStatus_('🔌 連線測試中…');
+  try {
+    const secret = await mbLoadSecret_();
+    const now = new Date();
+    const month = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 30000);
+    let data;
+    try {
+      const res = await fetch(back, {
+        method: 'POST', signal: controller.signal,
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ op: 'summary', key: secret, month: month })
+      });
+      data = await res.json();
+    } finally { clearTimeout(timer); }
+    if (data && data.ok === true) {
+      mbStatus_('✅ 連線成功！小帳本後端版本 ' + (data.version || '未知') + '，票根同步可以正常比對寫入。');
+    } else if (data && data.code === 'UNAUTHORIZED') {
+      mbStatus_('❌ 連線失敗：同步密鑰不正確，請重新貼上正確密鑰（Apps Script 專案設定 → 指令碼屬性 API_KEY）');
+    } else if (data && data.code === 'LOCKED') {
+      mbStatus_('❌ 密鑰錯誤次數太多被暫時鎖定，請 15 分鐘後再試');
+    } else {
+      mbStatus_('❌ 連線失敗（' + ((data && data.code) || '後端沒有回應') + '），請確認後端網址與部署版本');
+    }
+  } catch (err) {
+    mbStatus_('❌ 連線失敗：' + (err && err.message ? err.message : '網路異常') + '，請確認後端網址正確且已部署');
+  }
 }
 async function mbSaveSettings_() {
   const f = document.getElementById('mbFrontUrlInput'), b = document.getElementById('mbBackendUrlInput'), k = document.getElementById('mbKeyInput');
@@ -4225,16 +4272,20 @@ function mbDeepLink_(params) {
     .map(k => encodeURIComponent(k) + '=' + encodeURIComponent(String(params[k]))).join('&');
   return parts[0] + (parts[0].indexOf('?') === -1 ? '?' : '&') + qs + (parts[1] ? '#' + parts[1] : '');
 }
+function mbOpenUrl_(url) {
+  const w = window.open(url, '_blank', 'noopener');
+  if (!w) window.location.href = url; // PWA 內彈窗被擋時改同頁開啟，避免按了沒反應
+}
 function mbOpenParams_(params) {
   const url = mbDeepLink_(params);
-  if (!url) { mbPromptSetup_(); return false; }
-  window.open(url, '_blank', 'noopener');
+  if (!url) { showToast('請先到設定 → 其他 → 🌸 小帳本整合，填寫小帳本前端網址'); mbPromptSetup_(); return false; }
+  mbOpenUrl_(url);
   return true;
 }
 function mbOpenMoneyBook_() {
   const base = mbValidHttpsUrl_(mbGet_(MB_FRONT_KEY_));
-  if (!base) { mbPromptSetup_(); return; }
-  window.open(base, '_blank', 'noopener');
+  if (!base) { showToast('請先到設定 → 其他 → 🌸 小帳本整合，填寫小帳本前端網址'); mbPromptSetup_(); return; }
+  mbOpenUrl_(base);
 }
 function mbAddMoneyBook_() { mbOpenParams_({ action: 'add' }); }
 const MB_SYNCED_KEY_ = 'lifelog_mb_synced';
@@ -4479,6 +4530,7 @@ document.addEventListener('DOMContentLoaded', function () { renderMoneyBookHome_
 document.addEventListener('click', function (e) {
   const el = e.target && e.target.closest ? e.target.closest('[data-act]') : null;
   if (!el) return;
+  e.stopPropagation(); // 按鈕在可點卡片內時，不要同時觸發卡片的跳轉
   const act = el.dataset.act, id = el.dataset.id || '', key = el.dataset.key || '';
   const fn = {
     openCatEditor: () => openCatEditor(id),
@@ -8876,7 +8928,9 @@ function hcAgo_(m) {
   return Math.round(m / 1440) + ' 天前';
 }
 function renderBodyHc_(info) {
-  const el = document.getElementById('bodyHcStatus'); if (!el) return;
+  document.querySelectorAll('.js-body-hc').forEach(el => renderBodyHcInto_(el, info));
+}
+function renderBodyHcInto_(el, info) {
   const hc = info && info.hc;
   if (!hc) { el.style.display = 'none'; return; }
   const raw = hc.raw, last = hc.last;
@@ -8946,6 +9000,9 @@ async function refreshBodyStats_(silent) {
     bodyFullLoaded_ = true;
     applyBodyStats_(list);
     bodySyncErr_ = false; bodyLastSyncAt_ = Date.now();
+    const wpEl = document.getElementById('page-weight');
+    if (bodySig_(list) !== before && wpEl && wpEl.classList.contains('active') &&
+        typeof loadWeightPage === 'function') loadWeightPage(true);
     if (!silent) showToast(bodySig_(list) !== before ? '已更新，有新的體重資料 ⚖️' : '已經是最新的 ✓');
   } catch (err) {
     bodySyncErr_ = true;
@@ -15419,7 +15476,8 @@ async function loadWeightPage(force) {
     }
   }
   renderWeightChart_();
-  if (!(weightStatsCache_ || []).length) refreshBodyStats_(true);
+  if (typeof loadBodyHcStatus_ === 'function') loadBodyHcStatus_();
+  if (!(weightStatsCache_ || []).length || Date.now() - bodyLastSyncAt_ > 60000) refreshBodyStats_(true);
 }
 
 /* ---------- Dashboard ---------- */
