@@ -2205,7 +2205,7 @@
 
       <div class="card" id="moneyBookCard">
         <div class="tool-name" style="margin-bottom:2px;">🌸 小帳本整合</div>
-        <div class="tool-desc" style="margin-bottom:10px;">票根實付與電費帳單一鍵直連同步到小帳本：同步前會自動比對是否已記帳（已記帳或疑似已記帳就不重複寫入），並在首頁看本月摘要。需填小帳本後端網址與同步密鑰；未填時改開小帳本前端預填。同步密鑰只加密存在這台裝置本機、只由瀏覽器直連小帳本後端，絕不送到生活手帳後端，也不會出現在網址裡。</div>
+        <div class="tool-desc" style="margin-bottom:10px;">票根實付與電費帳單一鍵直連同步到小帳本：同步前會自動比對是否已記帳（已記帳或疑似已記帳就不重複寫入），並在首頁看本月摘要。需填小帳本後端網址與同步密鑰（與小帳本 App 設定裡的相同；密鑰可在小帳本 Apps Script「專案設定 → 指令碼屬性」查看 API_KEY），未填時同步按鈕只會帶你來這裡設定，不會再只是打開小帳本。同步密鑰只加密存在這台裝置本機、只由瀏覽器直連小帳本後端，絕不送到生活手帳後端，也不會出現在網址裡。</div>
         <div class="field-label">小帳本前端網址</div>
         <input type="url" id="mbFrontUrlInput" autocomplete="off" placeholder="https://…" style="width:100%;box-sizing:border-box;background:var(--input-bg);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13px;color:var(--ink);font-family:inherit;">
         <div class="field-label">小帳本後端 Apps Script 網址</div>
@@ -3487,7 +3487,7 @@ const CONFIG = {
   GOOGLE_CLIENT_ID: '452560318422-04mc4mnpn78924sll2eimm8cqo55k8kr.apps.googleusercontent.com'
 };
 
-const APP_VERSION = '2026-12-13.8.9';
+const APP_VERSION = '2026-12-13.8.10';
 const MIN_BACKEND_VERSION_ = '2026-12-12.5.3'; // 前端最低需求後端版（.6/.7/.8 為純前端介面優化，後端維持 .5.3 即可）
 let BACKEND_VERSION_ = '';
 /* ===== 介面優化第二批（.7）：統一線條圖示系統 =====
@@ -4198,8 +4198,10 @@ async function mbSaveSettings_() {
     if (back) localStorage.setItem(MB_BACKEND_KEY_, mbValidHttpsUrl_(back)); else localStorage.removeItem(MB_BACKEND_KEY_);
   } catch (err) { mbStatus_('⚠️ 儲存失敗：' + err.message); return; }
   k.value = ''; mbFillSettings_(); mbSummaryCache_ = null;
-  mbStatus_('✅ 已儲存（只存這台裝置本機）');
+  mbStatus_('✅ 已儲存（只存這台裝置本機）。回到票根牆按「全部同步小帳本」即可自動比對同步。');
   renderMoneyBookHome_();
+  mbCheckAt_ = 0;
+  if (typeof mbCheckTickets_ === 'function') mbCheckTickets_();
 }
 async function mbClearSettings_() {
   if (typeof showConfirm === 'function' && !(await showConfirm('清除小帳本整合設定？（網址與加密存放的同步密鑰都會從這台裝置移除）'))) return;
@@ -4208,7 +4210,7 @@ async function mbClearSettings_() {
   renderMoneyBookHome_();
 }
 function mbPromptSetup_() {
-  showToast('請先到設定 → 其他 → 🌸 小帳本整合，填寫小帳本前端網址');
+  showToast('請先填小帳本後端網址與同步密鑰，填好後同步按鈕會直接比對寫入，不再只是打開小帳本');
   const overlay = document.getElementById('settingsOverlay');
   if (overlay && !overlay.classList.contains('show')) toggleSettings();
   switchSettingsTab('other');
@@ -4323,13 +4325,8 @@ async function mbSendTicket_(id) {
     showToast('⚠️ ' + (err && err.message ? err.message : '同步失敗，請檢查小帳本後端網址與同步密鑰'));
     return;
   }
-  // 未設定後端/密鑰：退回深連結預填（需在小帳本按儲存）
-  showToast('尚未設定小帳本後端與密鑰，先開小帳本預填；設定後即可自動比對同步');
-  mbOpenParams_({
-    action: 'add', amount: item.amount, type: 'expense',
-    merchant: item.merchant, category: item.category,
-    note: item.note, date: item.date, imp: item.imp
-  });
+  // 未設定後端/密鑰：帶去設定頁，不再只是打開小帳本（預填還要手動儲存，等於沒同步）
+  mbPromptSetup_();
 }
 let mbCheckAt_ = 0;
 let mbCheckBusy_ = false;
@@ -4422,10 +4419,7 @@ async function mbSendElecBill_(id) {
       return;
     }
   }
-  mbOpenParams_({
-    action: 'add', amount: amount, type: 'expense', merchant: '台電', category: '電費',
-    note: item.note, date: date, imp: item.imp
-  });
+  mbPromptSetup_();
 }
 function mbSendDividend_() {
   // 生活手帳目前沒有股息紀錄欄位：只帶類型/分類/日期，金額與商家到小帳本再填
