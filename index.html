@@ -3272,6 +3272,19 @@
       </div>
 
       <div class="card">
+        <div class="field-label" style="margin-top:0;">🗓️ 週期月曆</div>
+        <div id="periodCalendarArea" class="empty-state" style="padding:6px 0;">載入中…</div>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--ink-soft);margin-top:8px;">
+          <span>🩸 經期</span><span>◌ 預估經期</span><span>🌸 排卵日</span><span>・易孕期</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="field-label" style="margin-top:0;">🔍 近 90 天身體洞察</div>
+        <div id="periodInsightsArea" class="empty-state" style="padding:6px 0;">還沒有身體狀況紀錄</div>
+      </div>
+
+      <div class="card">
         <div class="field-label" style="margin-top:0;">📈 最近紀錄</div>
         <div id="periodHomeRecentArea" class="empty-state" style="padding:6px 0;">還沒有任何紀錄</div>
       </div>
@@ -3493,7 +3506,7 @@ const CONFIG = {
   GOOGLE_CLIENT_ID: '452560318422-04mc4mnpn78924sll2eimm8cqo55k8kr.apps.googleusercontent.com'
 };
 
-const APP_VERSION = '2026-12-13.8.13';
+const APP_VERSION = '2026-12-13.8.15';
 const MIN_BACKEND_VERSION_ = '2026-12-12.5.3'; // 前端最低需求後端版（.6/.7/.8 為純前端介面優化，後端維持 .5.3 即可）
 let BACKEND_VERSION_ = '';
 /* ===== 介面優化第二批（.7）：統一線條圖示系統 =====
@@ -9922,9 +9935,11 @@ async function loadPeriodPage() {
   renderPeriodOptionChips();
   initRecordDatePicker('periodDaily', (ds) => loadPeriodDailyToday(null, ds));
   const applyPeriodData_ = data => {
-    loadPeriodStatus(data.status);
-    loadPeriodOpenState(data.openPeriod);
     loadPeriodLogList(data.logs);
+    loadPeriodStatus(data.status);
+    renderPeriodCalendar_(data.logs, data.status);
+    renderPeriodInsights_(data.insights);
+    loadPeriodOpenState(data.openPeriod);
     loadPeriodDailyToday(data.daily);
     loadPeriodDailyHistory(data.dailyRecent);
     applyCustomSymptoms(data.customSymptoms);
@@ -9949,6 +9964,206 @@ async function loadPeriodPage() {
   }
 }
 // Phase07：經期頁預設只顯示「目前狀態」＋「最近紀錄」，今日身體狀況／補登／完整歷史收進進階
+let periodCalOffset_ = 0;
+let periodCalLogs_ = [];
+let periodCalStatus_ = null;
+function periodCalNav_(delta) {
+  periodCalOffset_ += delta;
+  renderPeriodCalendar_(periodCalLogs_, periodCalStatus_);
+}
+function renderPeriodCalendar_(logs, status) {
+  const area = document.getElementById('periodCalendarArea');
+  if (!area) return;
+  periodCalLogs_ = logs || [];
+  periodCalStatus_ = status || null;
+  const now = new Date();
+  const base = new Date(now.getFullYear(), now.getMonth() + periodCalOffset_, 1);
+  const y = base.getFullYear(), m = base.getMonth();
+  const first = new Date(y, m, 1);
+  const daysInMonth = new Date(y, m + 1, 0).getDate();
+  const todayStr = fmtDate(now);
+  const periodDays = {};
+  (logs || []).forEach(l => {
+    if (!l.startDate) return;
+    const end = l.endDate || l.startDate;
+    let cur = l.startDate;
+    let guard = 0;
+    while (cur <= end && guard++ < 20) {
+      periodDays[cur] = true;
+      const d = new Date(cur + 'T00:00:00'); d.setDate(d.getDate() + 1);
+      cur = fmtDate(d);
+    }
+  });
+  const inRange = (ds, a, b) => a && b && ds >= a && ds <= b;
+  let html = '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">' +
+    '<button type="button" class="gen-btn" style="padding:4px 12px;" onclick="periodCalNav_(-1)" aria-label="上個月">‹</button>' +
+    '<div style="font-weight:800;">' + y + ' 年 ' + (m + 1) + ' 月</div>' +
+    '<button type="button" class="gen-btn" style="padding:4px 12px;" onclick="periodCalNav_(1)" aria-label="下個月">›</button></div>' +
+    '<div style="font-size:11px;color:var(--ink-soft);text-align:center;margin-bottom:8px;">點日期可以記開始／結束，或修改錯誤的區間</div>';
+  html += '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:11px;color:var(--ink-soft);">' +
+    ['日','一','二','三','四','五','六'].map(w => '<div>' + w + '</div>').join('') + '</div>';
+  html += '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;margin-top:4px;">';
+  for (let i = 0; i < first.getDay(); i++) html += '<div></div>';
+  for (let d = 1; d <= daysInMonth; d++) {
+    const ds = y + '-' + String(m + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+    let bg = 'transparent', mark = '';
+    if (periodDays[ds]) { bg = 'rgba(232,120,150,.35)'; mark = '🩸'; }
+    else if (status && inRange(ds, status.nextEarliest, status.nextLatest)) { bg = 'rgba(232,120,150,.14)'; mark = '◌'; }
+    if (status && ds === status.ovulationDate) mark = '🌸';
+    else if (status && inRange(ds, status.fertileStart, status.fertileEnd) && !periodDays[ds]) mark = mark || '・';
+    const ring = ds === todayStr ? 'box-shadow:inset 0 0 0 2px var(--accent);font-weight:800;' : '';
+    html += '<button type="button" onclick="periodDayAction_(\'' + ds + '\')" aria-label="' + ds + '" ' +
+      'style="background:' + bg + ';border:none;border-radius:10px;padding:5px 0 3px;cursor:pointer;color:var(--ink);font-family:inherit;' + ring + '">' +
+      '<div style="font-size:13px;">' + d + '</div>' +
+      '<div style="font-size:10px;line-height:1.2;min-height:12px;">' + mark + '</div></button>';
+  }
+  html += '</div>';
+  area.className = '';
+  area.innerHTML = html;
+}
+function periodModal_(title, bodyHtml) {
+  const overlay = document.createElement('div');
+  overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;';
+  overlay.innerHTML = '<div style="background:var(--card);color:var(--ink);border-radius:16px;padding:18px;width:100%;max-width:420px;max-height:90vh;overflow:auto;box-sizing:border-box;">' +
+    '<div style="font-weight:800;font-size:16px;margin-bottom:12px;">' + escapeHtml(title) + '</div>' + bodyHtml + '</div>';
+  document.body.appendChild(overlay);
+  overlay.addEventListener('click', e => { if (e.target === overlay) overlay.remove(); });
+  return overlay;
+}
+async function periodRefreshAll_() {
+  try {
+    const data = await (await fetch(`${CONFIG.GAS_URL}?action=getPeriodPageData`, { cache: 'no-store' })).json();
+    if (data && !data.error) {
+      pageCacheSet_('periodPage', data);
+      loadPeriodLogList(data.logs);
+      loadPeriodStatus(data.status);
+      renderPeriodCalendar_(data.logs, data.status);
+      renderPeriodInsights_(data.insights);
+      loadPeriodOpenState(data.openPeriod);
+    }
+  } catch (e) {}
+  try { loadTodayOverview(); } catch (e) {}
+}
+function periodDayAction_(ds) {
+  const logs = periodCalLogs_ || [];
+  const inside = logs.find(l => l.startDate && ds >= l.startDate && ds <= (l.endDate || '9999-12-31'));
+  const open = logs.find(l => !l.endDate);
+  const today = fmtDate(new Date());
+  let note = '';
+  let btns = '';
+  const btn = (label, fn, primary) => '<button type="button" class="' + (primary ? 'submit-btn' : 'gen-btn') +
+    '" style="width:100%;margin-top:8px;" data-pact="' + fn + '">' + label + '</button>';
+  if (ds > today) {
+    note = '未來的日期不能記錄經期（預估區間僅供參考）。';
+  } else if (inside) {
+    note = '這天在 ' + inside.startDate + ' ～ ' + (inside.endDate || '進行中') + ' 這段經期內。記錯的話可以直接修改整段區間。';
+    btns += btn('✏️ 修改這段區間（開始／結束日）', 'edit', true);
+    if (inside.endDate && ds !== inside.endDate) btns += btn('🌷 結束日改成這天', 'endHere');
+    btns += btn('🗑 移除這段經期', 'delete');
+  } else if (open && ds >= open.startDate) {
+    note = '目前有一筆從 ' + open.startDate + ' 開始、還沒結束的經期。';
+    btns += btn('🌷 這天是結束日', 'end', true);
+    btns += btn('✏️ 修改開始日', 'editOpen');
+  } else {
+    note = '點「開始日」記下這次經期，之後在結束那天回來點「結束日」就會自動串起來；也可以一次補記整段。';
+    btns += btn('🌸 這天是開始日', 'start', true);
+    btns += btn('📅 補記整段（選開始與結束日）', 'range');
+  }
+  btns += btn('取消', 'cancel');
+  const overlay = periodModal_('🌸 ' + ds,
+    '<div style="font-size:13px;line-height:1.7;color:var(--ink-soft);">' + escapeHtml(note) + '</div>' + btns);
+  overlay.querySelectorAll('[data-pact]').forEach(b => {
+    b.onclick = async () => {
+      const act = b.getAttribute('data-pact');
+      overlay.remove();
+      if (act === 'cancel') return;
+      if (act === 'edit') return periodEditRange_(inside);
+      if (act === 'editOpen') return periodEditRange_(open);
+      if (act === 'range') return periodEditRange_(null, ds);
+      if (act === 'delete') {
+        if (await showConfirm('移除這段經期紀錄？（' + inside.startDate + ' ～ ' + (inside.endDate || '進行中') + '）')) {
+          const res = await postJSON({ action: 'deletePeriodLog', id: inside.id });
+          if (res && (res.error || res.ok === false)) { alert('移除失敗：' + (res.error || res.message)); return; }
+          showToast('已移除這段經期');
+          periodRefreshAll_();
+        }
+        return;
+      }
+      const kind = (act === 'start') ? 'start' : 'end';
+      const send = async (force) => {
+        const res = await postJSON({ action: 'markPeriodDay', date: ds, kind: kind, force: !!force });
+        if (res && res.needConfirm) {
+          if (await showConfirm(res.message)) return send(true);
+          return;
+        }
+        if (!res || res.ok === false || res.error) { alert('記錄失敗：' + ((res && (res.error || res.message)) || '儲存失敗')); return; }
+        showToast(kind === 'start' ? '已記下開始日 🌸' : '這次經期記好了 🌷');
+        periodRefreshAll_();
+      };
+      send(false);
+    };
+  });
+}
+function periodEditRange_(log, presetStart) {
+  const isNew = !log;
+  const startVal = log ? log.startDate : (presetStart || fmtDate(new Date()));
+  const endVal = log ? (log.endDate || '') : '';
+  const noteVal = log ? (log.note || '') : '';
+  const field = (label, id, type, value) =>
+    '<div style="margin-bottom:10px;"><div style="font-size:12px;font-weight:700;margin-bottom:4px;color:var(--ink-soft);">' + label + '</div>' +
+    '<input id="' + id + '" type="' + type + '" value="' + escapeHtml(value) + '" ' +
+    'style="width:100%;box-sizing:border-box;background:var(--input-bg);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px;color:var(--ink);font-family:inherit;"></div>';
+  const overlay = periodModal_(isNew ? '📅 補記整段經期' : '✏️ 修改經期區間',
+    field('開始日期', 'pEditStart', 'date', startVal) +
+    field('結束日期（進行中可留空）', 'pEditEnd', 'date', endVal) +
+    field('備註（選填）', 'pEditNote', 'text', noteVal) +
+    '<div id="pEditErr" style="color:#C0392B;font-size:13px;min-height:18px;margin-bottom:6px;"></div>' +
+    '<div style="display:flex;gap:8px;">' +
+    '<button type="button" id="pEditCancel" class="gen-btn" style="flex:1;">取消</button>' +
+    '<button type="button" id="pEditSave" class="submit-btn" style="flex:1.4;">儲存</button></div>');
+  overlay.querySelector('#pEditCancel').onclick = () => overlay.remove();
+  overlay.querySelector('#pEditSave').onclick = async () => {
+    const startDate = overlay.querySelector('#pEditStart').value;
+    const endDate = overlay.querySelector('#pEditEnd').value;
+    const note = overlay.querySelector('#pEditNote').value.trim();
+    const errEl = overlay.querySelector('#pEditErr');
+    const today = fmtDate(new Date());
+    if (!startDate) { errEl.textContent = '請選開始日期'; return; }
+    if (startDate > today || (endDate && endDate > today)) { errEl.textContent = '日期不能是未來的日期'; return; }
+    if (endDate && endDate < startDate) { errEl.textContent = '結束日期不能早於開始日期'; return; }
+    const res = await postJSON(isNew
+      ? { action: 'addPeriodLog', startDate: startDate, endDate: endDate, note: note }
+      : { action: 'updatePeriodLog', id: log.id, startDate: startDate, endDate: endDate, note: note });
+    if (!res || res.error || res.ok === false) {
+      errEl.textContent = (res && (res.error || res.message)) || '儲存失敗';
+      return;
+    }
+    overlay.remove();
+    showToast(isNew ? '這段經期記好了 🌷' : '區間已更新 🌷');
+    periodRefreshAll_();
+  };
+}
+function renderPeriodInsights_(ins) {
+  const area = document.getElementById('periodInsightsArea');
+  if (!area) return;
+  if (!ins || !ins.daysRecorded) {
+    area.className = 'empty-state'; area.style.padding = '6px 0';
+    area.textContent = '還沒有身體狀況紀錄，記錄幾天後這裡會整理你的常見症狀';
+    return;
+  }
+  const painText = Object.keys(ins.painCount || {}).map(k => k + ' ' + ins.painCount[k] + ' 天').join('・');
+  const flowText = Object.keys(ins.flowCount || {}).map(k => k + ' ' + ins.flowCount[k] + ' 天').join('・');
+  area.className = '';
+  area.innerHTML =
+    '<div style="font-size:13px;line-height:1.9;">' +
+    '<div>📝 近 90 天記錄了 <b>' + ins.daysRecorded + '</b> 天身體狀況</div>' +
+    (ins.topSymptoms && ins.topSymptoms.length
+      ? '<div>最常出現：' + ins.topSymptoms.map(s2 => escapeHtml(s2.name) + '（' + s2.count + ' 天）').join('、') + '</div>' : '') +
+    (painText ? '<div>經痛分布：' + escapeHtml(painText) + '</div>' : '') +
+    (flowText ? '<div>出血量分布：' + escapeHtml(flowText) + '</div>' : '') +
+    '<div style="color:var(--ink-soft);font-size:12px;">只是整理你的紀錄，不做醫療判斷；如果經痛或出血量明顯異常，建議諮詢婦產科。</div>' +
+    '</div>';
+}
 function showPeriodAdvanced(section) {
   document.getElementById('periodSubHome').style.display = 'none';
   document.getElementById('periodAdvancedWrap').style.display = 'block';
@@ -10451,7 +10666,10 @@ async function loadPeriodStatus(preData) {
       </div>
       <div class="tool-result-box" style="margin:0;">
         <div>📅 預估下次經期：<b>${s.nextPeriodDate}</b>（${s.daysUntilNext >= 0 ? s.daysUntilNext + ' 天後' : '已超過預期 ' + Math.abs(s.daysUntilNext) + ' 天'}）</div>
-        <div style="margin-top:4px;">📏 平均週期 ${s.avgCycleLength} 天・平均經期 ${s.avgPeriodLength} 天</div>
+        ${s.nextEarliest ? `<div style="margin-top:4px;">🎯 可能落在 ${s.nextEarliest} ～ ${s.nextLatest} 之間</div>` : ''}
+        ${s.ovulationDate ? `<div style="margin-top:4px;">🌸 預估排卵日 ${s.ovulationDate}・易孕期 ${s.fertileStart} ～ ${s.fertileEnd}</div>` : ''}
+        <div style="margin-top:4px;">📏 平均週期 ${s.avgCycleLength} 天${s.minCycleLength ? `（${s.minCycleLength}～${s.maxCycleLength} 天）` : ''}・平均經期 ${s.avgPeriodLength} 天${s.regularity ? '・' + escapeHtml(s.regularity) : ''}</div>
+        ${s.phaseTip ? `<div style="margin-top:6px;color:var(--ink-soft);">💡 ${escapeHtml(s.phaseTip)}</div>` : ''}
         ${s.isEstimateRough ? '<div style="margin-top:4px;color:var(--ink-soft);">紀錄還不多，預估僅供參考，多記幾次會更準確 🌱</div>' : ''}
       </div>
     `;
@@ -10535,9 +10753,12 @@ function renderPeriodHomeRecent(logs) {
   }
   area.className = '';
   area.innerHTML = logs.slice(0, 3).map(l => `
-    <div class="stock-home-mini-row">
-      <div class="stock-home-mini-name">${l.startDate}${l.endDate ? ' ～ ' + l.endDate : '（進行中）'}</div>
-      ${l.note ? `<div class="stock-home-mini-sub">${escapeHtml(l.note)}</div>` : ''}
+    <div class="stock-home-mini-row" style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+      <div>
+        <div class="stock-home-mini-name">${l.startDate}${l.endDate ? ' ～ ' + l.endDate : '（進行中）'}</div>
+        ${l.note ? `<div class="stock-home-mini-sub">${escapeHtml(l.note)}</div>` : ''}
+      </div>
+      <button type="button" class="gen-btn" style="padding:4px 10px;white-space:nowrap;" data-act="editPeriodLogItem" data-id="${escapeHtml(l.id)}">✏️ 修改區間</button>
     </div>
   `).join('');
 }
@@ -10546,6 +10767,8 @@ let periodLogsCache_ = [];
 function editPeriodLogItem(id) {
   const l = periodLogsCache_.find(x => x.id === id);
   if (!l) return;
+  periodEditRange_(l);
+  return;
   editingPeriodLogId = id;
   document.getElementById('periodStart').value = l.startDate || '';
   document.getElementById('periodEnd').value = l.endDate || '';
